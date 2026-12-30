@@ -21,6 +21,22 @@ if (logoImg) {
   });
 }
 
+function getFormattedSyncLabel(updated) {
+  const pad = (n) => String(n).padStart(2, '0');
+  const formatUtc = (d) =>
+    `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
+
+  if (updated) {
+    const parsed = new Date(updated);
+    if (!Number.isNaN(parsed.getTime())) {
+      return formatUtc(parsed);
+    }
+    return String(updated);
+  }
+  const mod = document.lastModified ? new Date(document.lastModified) : new Date();
+  return Number.isNaN(mod.getTime()) ? formatUtc(new Date()) : formatUtc(mod);
+}
+
 const PAGE_LABELS = {
   home: '🏠 Home',
   nieuws: '📰 Nieuws',
@@ -695,7 +711,7 @@ function renderMemberDetailPage(root, entry, memberIdx, updatedLabel) {
           </div>
         ` : ''}
       </div>
-      <p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(updatedLabel || 'onbekend')}</p>
+      <p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(getFormattedSyncLabel(updatedLabel))}</p>
     </div>
   `;
 
@@ -895,7 +911,7 @@ function renderMonthEntryContent(entry) {
 }
 
 
-function renderLedenPage(root) {
+function renderLedenPage(root, updatedLabel) {
   const key = 'leden';
   const needsPortalUrl = !PORTAL_EXEC_URL || PORTAL_EXEC_URL.startsWith('HIER_');
   const contentHtml = needsPortalUrl
@@ -927,7 +943,7 @@ function renderLedenPage(root) {
         </div>
       </div>
       ${contentHtml}
-      <p class="meta-note">Versie ${APP_VERSION} · Controleer in Apps Script dat <em>Wie heeft toegang</em> op <strong>Iedereen</strong> staat en <code>XFrameOptionsMode.ALLOWALL</code> actief is.</p>
+      <p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(getFormattedSyncLabel(updatedLabel))}</p>
     </div>
   `;
   document.getElementById('btn-back-home')?.addEventListener('click', () => renderPage(getBackTarget(key)));
@@ -989,7 +1005,7 @@ function renderContactPage(root, updatedLabel) {
           </a>
         </section>
       </div>
-      <p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(updatedLabel || 'onbekend')}</p>
+      <p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(getFormattedSyncLabel(updatedLabel))}</p>
     </div>
   `;
   document.getElementById('btn-back-home')?.addEventListener('click', () => renderPage(getBackTarget(key)));
@@ -1022,7 +1038,7 @@ async function renderPage(key) {
   });
 
   if (key === 'leden') {
-    renderLedenPage(root);
+    renderLedenPage(root, siteData ? siteData.updated : '');
     return;
   }
 
@@ -1053,7 +1069,7 @@ async function renderPage(key) {
         <div class="card">
           <h2 style="margin-top:0;">${PAGE_LABELS.home}</h2>
           ${homeEntry ? renderEntryContent(homeEntry, 'home') : '<p class="text-block">Welkom bij Fotoclub De Sprengen.</p>'}
-          <p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(data.updated || 'onbekend')}</p>
+          <p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(getFormattedSyncLabel(data.updated))}</p>
         </div>
       `;
       bindIcsButtons(meetings);
@@ -1080,16 +1096,16 @@ async function renderPage(key) {
         <div class="card">
           <div class="page-header">
             <h2 style="margin:0;">${PAGE_LABELS.jaarprogramma}</h2>
-            <button class="btn" id="btn-back-home">← Terug</button>
+            <button type="button" class="btn" id="btn-back-home">← Terug</button>
           </div>
           <p class="text-block">Overzicht per jaar met agendaknop per bijeenkomst.</p>
           <div class="program-grid">
             ${columnsHtml}
           </div>
-          <p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(data.updated || 'onbekend')}</p>
+          <p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(getFormattedSyncLabel(data.updated))}</p>
         </div>
       `;
-  document.getElementById('btn-back-home')?.addEventListener('click', () => renderPage(getBackTarget(key)));
+      document.getElementById('btn-back-home')?.addEventListener('click', () => renderPage(getBackTarget(key)));
       bindIcsButtons(meetings);
       bindLightboxToPageImages();
       return;
@@ -1117,7 +1133,7 @@ async function renderPage(key) {
         <div class="card">
           <div class="page-header">
             <h2 style="margin:0;">${PAGE_LABELS[key] || escapeHtml(key)}</h2>
-            <button class="btn" id="btn-back-home">← Terug</button>
+            <button type="button" class="btn" id="btn-back-home">← Terug</button>
           </div>
           ${subNavHtml}
           <p class="text-block">Voor <strong>${escapeHtml(key)}</strong> is nog geen inhoud gevonden in <code>site-content.json</code>.</p>
@@ -1129,11 +1145,11 @@ async function renderPage(key) {
         <div class="card">
           <div class="page-header">
             <h2 style="margin:0;">${PAGE_LABELS[key] || escapeHtml(entry.title || key)}</h2>
-            <button class="btn" id="btn-back-home">← Terug</button>
+            <button type="button" class="btn" id="btn-back-home">← Terug</button>
           </div>
           ${subNavHtml}
           ${key === 'month' ? renderMonthEntryContent(entry) : (key === 'relay' ? renderRelayEntryContent(entry) : (key === 'photomembers' ? renderPhotoMembersEntryContent(entry) : renderEntryContent(entry, key)))}
-          <p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(data.updated || 'onbekend')}</p>
+          <p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(getFormattedSyncLabel(data.updated))}</p>
         </div>
       `;
     }
