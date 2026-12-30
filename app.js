@@ -105,6 +105,16 @@ window.addEventListener('message', (event) => {
   const d = event && event.data;
   if (!d) return;
 
+  if (d.type === 'portal-badge-reset') {
+    memberBadgeSynced = false;
+    portalBadgeCounts.resolvedPolls = 0;
+    portalBadgeCounts.resolvedDocs = 0;
+    portalBadgeCounts.resolvedAttendance = 0;
+    resolvedBadgeKeys.clear();
+    refreshPortalBadge();
+    return;
+  }
+
   if (d.type === 'portal-badge-sync') {
     memberBadgeSynced = true;
     portalBadgeCounts.activePolls = Number(d.activePolls || 0);
@@ -1094,3 +1104,4 @@ refreshPortalBadge();
 `;
   document.head.appendChild(s);
 })();
+
