@@ -46,6 +46,8 @@ let portalBadgeCounts = {
   resolvedDocs: 0,
   resolvedAttendance: 0,
 };
+const resolvedBadgeKeys = new Set();
+let memberBadgeSynced = false;
 
 function getEffectivePortalBadgeCount() {
   const polls = Math.max(0, portalBadgeCounts.activePolls - portalBadgeCounts.resolvedPolls);
@@ -82,10 +84,14 @@ function refreshPortalBadge() {
 
   window[cbName] = (data) => {
     cleanup();
-    if (!data || !data.ok) return;
+    if (!data || !data.ok || memberBadgeSynced) return;
     portalBadgeCounts.activePolls = Number(data.activePolls || 0);
     portalBadgeCounts.recentDocs = Number(data.recentDocs || 0);
     portalBadgeCounts.attendancePending = Number(data.attendancePending || 0);
+    portalBadgeCounts.resolvedPolls = 0;
+    portalBadgeCounts.resolvedDocs = 0;
+    portalBadgeCounts.resolvedAttendance = 0;
+    resolvedBadgeKeys.clear();
     renderLedenNavBadge();
   };
 
@@ -97,10 +103,29 @@ function refreshPortalBadge() {
 
 window.addEventListener('message', (event) => {
   const d = event && event.data;
-  if (!d || d.type !== 'portal-action-done') return;
-  if (d.category === 'poll') portalBadgeCounts.resolvedPolls += Number(d.count || 1);
-  if (d.category === 'doc') portalBadgeCounts.resolvedDocs += Number(d.count || 1);
-  if (d.category === 'attendance') portalBadgeCounts.resolvedAttendance += Number(d.count || 1);
+  if (!d) return;
+
+  if (d.type === 'portal-badge-sync') {
+    memberBadgeSynced = true;
+    portalBadgeCounts.activePolls = Number(d.activePolls || 0);
+    portalBadgeCounts.recentDocs = Number(d.recentDocs || 0);
+    portalBadgeCounts.attendancePending = Number(d.attendancePending || 0);
+    portalBadgeCounts.resolvedPolls = 0;
+    portalBadgeCounts.resolvedDocs = 0;
+    portalBadgeCounts.resolvedAttendance = 0;
+    resolvedBadgeKeys.clear();
+    renderLedenNavBadge();
+    return;
+  }
+
+  if (d.type !== 'portal-action-done') return;
+  const uniqueKey = `${d.category || ''}:${d.key || ''}`;
+  if (d.key && resolvedBadgeKeys.has(uniqueKey)) return;
+  if (d.key) resolvedBadgeKeys.add(uniqueKey);
+
+  if (d.category === 'poll') portalBadgeCounts.resolvedPolls += 1;
+  if (d.category === 'doc') portalBadgeCounts.resolvedDocs += 1;
+  if (d.category === 'attendance') portalBadgeCounts.resolvedAttendance += 1;
   renderLedenNavBadge();
 });
 
