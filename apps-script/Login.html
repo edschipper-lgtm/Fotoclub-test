@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px system-ui, -apple-system, sans-serif; color: #173650; background: #fff; }
+    main { padding: 16px; }
+    button, .action {
+      border: 0;
+      border-radius: 8px;
+      background: #18577e;
+      color: #fff;
+      padding: 10px 14px;
+      cursor: pointer;
+      margin: 3px 6px 3px 0;
+      text-decoration: none;
+      display: inline-block;
+      font: inherit;
+      font-weight: 600;
+    }
+    button:disabled { opacity: .5; cursor: default; }
+    input[type=password] { width: 100%; max-width: 380px; padding: 12px; border: 1px solid #aabac6; border-radius: 8px; }
+    label { display: block; margin: 12px 0 6px; }
+    #status { min-height: 22px; }
+    #folders button, #files button { display: block; width: 100%; text-align: left; }
+    #portal { display: none; }
+    .req { color: #d92d20; font-weight: 700; }
+    .upload-cta-row {
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .nav-btn-row {
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    #uploadSection {
+      display: none;
+      margin-top: 8px;
+      border: 1px solid #d0dde7;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .upload-bar {
+      padding: 10px 12px;
+      background: #123653;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .upload-bar strong { flex: 1; min-width: 150px; }
+    .upload-bar button {
+      background: #e6f1f8;
+      color: #123653;
+      margin: 0;
+      padding: 7px 12px;
+    }
+    #uploadFrame {
+      border: 0;
+      width: 100%;
+      height: 920px;
+      display: block;
+      background: #fff;
+    }
+    dialog {
+      width: 96vw;
+      max-width: none;
+      height: 94vh;
+      max-height: none;
+      padding: 0;
+      border: 0;
+      border-radius: 12px;
+      box-shadow: 0 15px 50px #0005;
+    }
+    dialog::backdrop { background: #0b223bcc; }
+    .modal { display: flex; flex-direction: column; height: 100%; }
+    .toolbar {
+      padding: 10px;
+      background: #123653;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .toolbar strong { flex: 1; min-width: 150px; overflow-wrap: anywhere; }
+    .toolbar button, .toolbar a { background: #e6f1f8; color: #123653; }
+    .viewer { flex: 1; overflow: auto; background: #d9e3eb; text-align: center; padding: 14px; }
+    .viewer canvas { display: block; margin: 0 auto; background: #fff; box-shadow: 0 2px 8px #0003; max-width: none; }
+    .viewer-status { padding: 7px 12px; color: #173650; background: #f0f5f9; }
+    .toolbar .count { min-width: 75px; text-align: center; }
+  </style>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+  <main>
+    <section id="login">
+      <h2>🔐 Inloggen voor clubleden</h2>
+      <form id="form">
+        <label for="pw">Gezamenlijk clubwachtwoord</label>
+        <input id="pw" type="password" required autocomplete="current-password">
+        <label><input id="show" type="checkbox"> Wachtwoord tonen</label>
+        <br>
+        <button type="submit">Inloggen</button>
+      </form>
+    </section>
+
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <section id="portal">
+      <div id="portalBrowser">
+        <div class="upload-cta-row">
+          <button id="uploadOpen" type="button">📷 Maandfoto inleveren</button>
+        </div>
+        <div class="nav-btn-row">
+          <button id="back" type="button">← Terug</button>
+          <button id="exit" type="button">Uitloggen</button>
+        </div>
+        <h2 id="heading">Clubleden</h2>
+        <div id="folders"></div>
+        <div id="files"></div>
+      </div>
+
+      <section id="uploadSection" aria-label="Maandfoto inleveren">
+        <div class="upload-bar">
+          <strong>📷 Maandfoto inleveren</strong>
+          <button type="button" id="uploadReset">↻ Reset formulier</button>
+          <button type="button" id="uploadBackToFolders">← Terug naar mappen</button>
+        </div>
+        <iframe id="uploadFrame" title="Maandfoto uploadformulier" referrerpolicy="no-referrer" allow="fullscreen"></iframe>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="pdfDialog" aria-labelledby="pdfTitle">
+    <div class="modal">
+      <div class="toolbar">
+        <strong id="pdfTitle">Document</strong>
+        <button id="prev" aria-label="Vorige pagina">◀</button>
+        <span id="pageCount" class="count">1 / 1</span>
+        <button id="next" aria-label="Volgende pagina">▶</button>
+        <button id="zoomOut" aria-label="Uitzoomen">−</button>
+        <span id="zoomLabel">100%</span>
+        <button id="zoomIn" aria-label="Inzoomen">+</button>
+        <a id="download" class="action" download>⬇ Download PDF</a>
+        <button id="closePdf">✕ Sluiten</button>
+      </div>
+      <div class="viewer" id="scrollArea"><canvas id="pageCanvas" aria-label="PDF-pagina"></canvas></div>
+      <div class="viewer-status" id="pdfStatus" role="status">PDF laden...</div>
+    </div>
+  </dialog>
+
+  <script>
+    const UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwygxRsnKb2V8m6NGVhtmMvxTqtv9fyq2ZiqG3amauzPlWknhVuz_hH13EPYHNKdXSO/exec';
+    let token = '', stack = [], pdfUrl = '', pdfDoc = null, pageNum = 1, zoom = 1, renderBusy = false, renderPending = false, loadSeq = 0;
+    const $ = id => document.getElementById(id);
+
+    function status(t) { $('status').textContent = t || ''; }
+    function error(e) { status(e && e.message ? e.message : String(e)); }
+
+    $('show').onchange = () => { $('pw').type = $('show').checked ? 'text' : 'password'; };
+
+    $('form').onsubmit = e => {
+      e.preventDefault();
+      status('Wachtwoord controleren...');
+      const pw = $('pw').value;
+      $('pw').value = '';
+      google.script.run
+        .withSuccessHandler(r => {
+          if (!r.ok) { status(r.message); return; }
+          token = r.token;
+          $('login').hidden = true;
+          $('portal').style.display = 'block';
+          $('uploadSection').style.display = 'none';
+          $('portalBrowser').style.display = 'block';
+          stack = [];
+          openFolder('');
+        })
+        .withFailureHandler(error)
+        .login(pw);
+    };
+
+    function openFolder(id) {
+      status('Mappen laden...');
+      google.script.run
+        .withSuccessHandler(d => {
+          stack.push(d.id);
+          $('heading').textContent = '📁 ' + d.name;
+          $('folders').replaceChildren();
+          $('files').replaceChildren();
+          d.folders.forEach(f => {
+            const b = document.createElement('button');
+            b.textContent = '📁 ' + f.name;
+            b.onclick = () => openFolder(f.id);
+            $('folders').append(b);
+          });
+          d.files.forEach(f => {
+            const b = document.createElement('button');
+            b.textContent = '📄 ' + f.name;
+            b.onclick = () => showPdf(f.id);
+            $('files').append(b);
+          });
+          if (!d.folders.length && !d.files.length) {
+            $('files').textContent = 'Geen PDF-documenten of submappen gevonden.';
+          }
+          status('');
+        })
+        .withFailureHandler(error)
+        .listFolder(token, id);
+    }
+
+    function clearPdf() {
+      loadSeq++;
+      pdfDoc = null;
+      renderPending = false;
+      if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+      pdfUrl = '';
+      $('download').removeAttribute('href');
+      $('pageCanvas').getContext('2d').clearRect(0, 0, $('pageCanvas').width, $('pageCanvas').height);
+    }
+
+    function showPdf(id) {
+      status('PDF ophalen...');
+      google.script.run
+        .withSuccessHandler(async r => {
+          clearPdf();
+          const seq = loadSeq;
+          try {
+            if (!window.pdfjsLib) throw Error('PDF.js kon niet geladen worden. Controleer de internetverbinding.');
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            const binary = atob(r.base64), bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            pdfUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+            $('download').href = pdfUrl;
+            $('download').download = r.name;
+            $('pdfTitle').textContent = r.name;
+            pageNum = 1; zoom = 1;
+            $('pdfStatus').textContent = 'PDF laden...';
+            $('pdfDialog').showModal();
+            const doc = await pdfjsLib.getDocument({ data: bytes }).promise;
+            if (seq !== loadSeq) return;
+            pdfDoc = doc;
+            status('');
+            await renderPage();
+          } catch (e) {
+            $('pdfStatus').textContent = 'PDF kon niet worden weergegeven: ' + (e.message || e);
+            status('Downloaden kan nog steeds via de knop bovenaan.');
+          }
+        })
+        .withFailureHandler(error)
+        .getPdf(token, id);
+    }
+
+    async function renderPage() {
+      if (!pdfDoc) return;
+      if (renderBusy) { renderPending = true; return; }
+      renderBusy = true;
+      try {
+        const page = await pdfDoc.getPage(pageNum);
+        const view = page.getViewport({ scale: zoom });
+        const canvas = $('pageCanvas');
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(view.width * pixelRatio);
+        canvas.height = Math.floor(view.height * pixelRatio);
+        canvas.style.width = Math.floor(view.width) + 'px';
+        canvas.style.height = Math.floor(view.height) + 'px';
+        const ctx = canvas.getContext('2d');
+        await page.render({ canvasContext: ctx, viewport: view, transform: pixelRatio !== 1 ? [pixelRatio, 0, 0, pixelRatio, 0, 0] : null }).promise;
+        $('pageCount').textContent = pageNum + ' / ' + pdfDoc.numPages;
+        $('zoomLabel').textContent = Math.round(zoom * 100) + '%';
+        $('pdfStatus').textContent = 'Pagina ' + pageNum + ' van ' + pdfDoc.numPages;
+        $('prev').disabled = pageNum <= 1;
+        $('next').disabled = pageNum >= pdfDoc.numPages;
+        $('scrollArea').scrollTop = 0;
+      } catch (e) {
+        $('pdfStatus').textContent = 'Weergavefout: ' + (e.message || e);
+      } finally {
+        renderBusy = false;
+        if (renderPending) { renderPending = false; renderPage(); }
+      }
+    }
+
+    $('prev').onclick = () => { if (pdfDoc && pageNum > 1) { pageNum--; renderPage(); } };
+    $('next').onclick = () => { if (pdfDoc && pageNum < pdfDoc.numPages) { pageNum++; renderPage(); } };
+    $('zoomIn').onclick = () => { zoom = Math.min(3, Math.round((zoom + .25) * 100) / 100); renderPage(); };
+    $('zoomOut').onclick = () => { zoom = Math.max(.5, Math.round((zoom - .25) * 100) / 100); renderPage(); };
+    $('closePdf').onclick = () => $('pdfDialog').close();
+    $('pdfDialog').addEventListener('close', clearPdf);
+
+    $('back').onclick = () => {
+      if (stack.length <= 1) return;
+      stack.pop();
+      const id = stack.pop();
+      openFolder(id);
+    };
+
+    $('uploadOpen').onclick = () => {
+      if (!token) return;
+      $('portalBrowser').style.display = 'none';
+      $('uploadSection').style.display = 'block';
+      $('uploadFrame').src = UPLOAD_URL;
+    };
+
+    $('uploadReset').onclick = () => {
+      const f = $('uploadFrame');
+      f.src = 'about:blank';
+      setTimeout(() => { f.src = UPLOAD_URL; }, 50);
+    };
+
+    $('uploadBackToFolders').onclick = () => {
+      $('uploadFrame').src = 'about:blank';
+      $('uploadSection').style.display = 'none';
+      $('portalBrowser').style.display = 'block';
+    };
+
+    $('exit').onclick = () => {
+      if ($('pdfDialog').open) $('pdfDialog').close();
+      $('uploadFrame').src = 'about:blank';
+      google.script.run.logout(token);
+      token = '';
+      stack = [];
+      $('uploadSection').style.display = 'none';
+      $('portalBrowser').style.display = 'block';
+      $('portal').style.display = 'none';
+      $('login').hidden = false;
+      status('Uitgelogd.');
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px system-ui, -apple-system, sans-serif; color: #173650; background: #fff; padding: 14px 18px; }
+    h2 { margin: 0 0 6px; font-size: 20px; }
+    .hint { margin: 0 0 12px; color: #476072; font-size: 13px; }
+    .req { color: #d92d20; font-weight: 700; margin-left: 2px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    label { display: block; font-weight: 600; margin: 0 0 4px; font-size: 13px; }
+    input[type=text], input[type=number], input[type=file] {
+      width: 100%; padding: 8px 10px; border: 1px solid #aabac6; border-radius: 8px; font: inherit;
+    }
+    .full { grid-column: 1 / -1; }
+    .note { margin: 6px 0 10px; font-size: 12px; color: #526370; }
+    button {
+      border: 0; border-radius: 8px; background: #18577e; color: #fff;
+      padding: 9px 16px; cursor: pointer; font: inherit; font-weight: 600;
+    }
+    #msg { margin-top: 8px; font-size: 13px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h2>📷 Maandfoto insturen</h2>
+  <p class="hint">JPEG, maximaal 1500 pixels aan de lange zijde en maximaal 1 MB. Alle velden met <span class="req">*</span> zijn verplicht.</p>
+  <form id="uploadForm">
+    <div class="grid">
+      <div>
+        <label for="naam">Naam fotograaf<span class="req">*</span></label>
+        <input id="naam" name="naam" type="text" required>
+      </div>
+      <div>
+        <label for="thema">Maand en thema<span class="req">*</span></label>
+        <input id="thema" name="thema" type="text" placeholder="Bijv. december 2026 - Ritueel" required>
+      </div>
+      <div>
+        <label for="diafragma">Diafragma<span class="req">*</span></label>
+        <input id="diafragma" name="diafragma" type="text" placeholder="Bijv. f/5.6" required>
+      </div>
+      <div>
+        <label for="iso">ISO<span class="req">*</span></label>
+        <input id="iso" name="iso" type="number" placeholder="Bijv. 400" required>
+      </div>
+      <div>
+        <label for="sluitertijd">Sluitertijd<span class="req">*</span></label>
+        <input id="sluitertijd" name="sluitertijd" type="text" placeholder="Bijv. 1/250 of 2s" required>
+      </div>
+      <div>
+        <label for="foto">Foto<span class="req">*</span></label>
+        <input id="foto" name="foto" type="file" accept="image/jpeg" required>
+      </div>
+    </div>
+    <p class="note">Bij het verkleinen worden originele EXIF-gegevens niet behouden. De drie opnamewaarden worden bij het bestand opgeslagen als beschrijving.</p>
+    <button type="submit">Foto uploaden</button>
+    <div id="msg"></div>
+  </form>
+</body>
+</html>
