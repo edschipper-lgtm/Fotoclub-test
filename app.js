@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.4';
+const APP_VERSION = 'v2.5';
 
 // Apps Script Web-app URL voor het ledenportaal (doGet -> Login.html met google.script.run)
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
@@ -20,6 +20,38 @@ if (logoImg) {
     if (logoFallback) logoFallback.style.display = 'block';
   });
 }
+
+function setHeaderPresence(activeCount, totalVisitors) {
+  const wrap = document.getElementById('headerPresence');
+  const onlineEl = document.getElementById('headerOnlineCount');
+  const visitorsEl = document.getElementById('headerVisitorsCount');
+  if (!onlineEl || !visitorsEl) return;
+  onlineEl.textContent = String(Math.max(0, Number(activeCount || 0)));
+  visitorsEl.textContent = String(Math.max(0, Number(totalVisitors || 0)));
+  if (wrap) wrap.classList.add('open');
+}
+
+function refreshHeaderPresence() {
+  if (!PORTAL_EXEC_URL || PORTAL_EXEC_URL.startsWith('HIER_')) return;
+  const cbName = '__fotoclubPresenceCb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+  const script = document.createElement('script');
+  const cleanup = () => {
+    try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+    script.remove();
+  };
+
+  window[cbName] = (data) => {
+    cleanup();
+    if (!data || !data.ok) return;
+    setHeaderPresence(data.activeCount, data.totalVisitors);
+  };
+
+  script.onerror = cleanup;
+  const sep = PORTAL_EXEC_URL.includes('?') ? '&' : '?';
+  script.src = `${PORTAL_EXEC_URL}${sep}action=presence&callback=${encodeURIComponent(cbName)}&_=${Date.now()}`;
+  document.body.appendChild(script);
+}
+window.refreshHeaderPresence = refreshHeaderPresence;
 
 function getFormattedSyncLabel(updated) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -104,6 +136,16 @@ function refreshPortalBadge() {
 window.addEventListener('message', (event) => {
   const d = event && event.data;
   if (!d) return;
+
+  if (d.type === 'portal-presence-sync') {
+    setHeaderPresence(d.activeCount, d.totalVisitors);
+    return;
+  }
+
+  if (d.type === 'portal-presence-reset') {
+    refreshHeaderPresence();
+    return;
+  }
 
   if (d.type === 'portal-badge-reset') {
     memberBadgeSynced = false;
@@ -368,7 +410,7 @@ function downloadIcs(meeting) {
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Fotoclub De Sprengen//Jaarprogramma v2.4//NL',
+    `PRODID:-//Fotoclub De Sprengen//Jaarprogramma ${APP_VERSION}//NL`,
     'BEGIN:VEVENT',
     `UID:${uid}`,
     `DTSTART;TZID=Europe/Amsterdam:${start}`,
@@ -767,7 +809,6 @@ function extractImgCaption(item, fallback) {
 function renderMonthEntryContent(entry) {
   const blocks = Array.isArray(entry.blocks) ? entry.blocks : [];
   const groups = Array.isArray(entry.groups) ? entry.groups : [];
-  const images = Array.isArray(entry.images) ? entry.images : [];
   const sections = [];
   let current = null;
 
@@ -986,6 +1027,8 @@ document.querySelectorAll('#main-nav .nav-btn').forEach((btn) => btn.addEventLis
 
 renderPage('home');
 refreshPortalBadge();
+refreshHeaderPresence();
+setInterval(refreshHeaderPresence, 60000);
 
 /* NAV_BADGE_STYLES */
 (function(){
@@ -1104,4 +1147,5 @@ refreshPortalBadge();
 `;
   document.head.appendChild(s);
 })();
+
 
