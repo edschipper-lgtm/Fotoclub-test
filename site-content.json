@@ -11,7 +11,7 @@
         "Een lidmaatschap van fotoclub \"De Sprengen\" betekent tevens het lidmaatschap van de BNAFV, Bond van Nederlandse Amateur Fotografen. Daarmee krijg je toegang tot allerlei landelijke activiteiten.",
         "Als lid van de Fotoclub De Sprengen mag je gebruik maken van al het fotomateriaal dat tot het eigendom van de club behoort. Beamer, doek en scherm, lijsten om jouw foto op te hangen op een foto-expositie, je eigen plek op onze website of de bibliotheek met veel informatie. Onze clubavonden worden gehouden in het Dorpshuis De Heerd in Heerde.",
         "Maar bovenal: het contact met mede-fotografen die met elkaar over veel ervaring beschikken en die je graag verder helpen op je fotopad.",
-        "Neem je jouw fotohobby serieus, stuur een berichtje naar ons mailadres [email protected] We sturen je alle informatie en nodigen je graag uit voor een kennismakingsbezoek….. Doen!",
+        "Neem je jouw fotohobby serieus, stuur een berichtje naar ons mailadres fotoclubdesprengen@gmail.com. We sturen je alle informatie en nodigen je graag uit voor een kennismakingsbezoek….. Doen!",
         "Vriendelijke groet,",
         "Alle leden"
       ],
@@ -31,12 +31,7 @@
         "De foto's waren de hele maand oktober te bewonderen, tijdens de openingstijden van het dorpshuis. De tentoongestelde foto's zijn hier te zien.",
         "Volleybal Toernooi 20 december 2023"
       ],
-      "links": [
-        {
-          "id": "expo",
-          "label": "hier"
-        }
-      ],
+      "links": [],
       "images": [
         "https://image.jimcdn.com/app/cms/image/transf/dimension=301x10000:format=png/path/sd028704db5322c2c/image/i6e8260ced4e7c92c/version/1788514225/image.png",
         "https://image.jimcdn.com/app/cms/image/transf/dimension=355x10000:format=jpg/path/sd028704db5322c2c/image/idb9c1827d71aeddd/version/1729092892/image.jpg",
@@ -174,24 +169,7 @@
         "Jaarlijks wordt door de leden een z.g. estafette-foto gemaakt. Dit houdt in dat iemand aan het begin van het seizoen een eerste foto maakt. De volgende maand krijgt een ander lid deze foto en kiest daaruit een bepaald element waarvan hij/zij een foto maakt. En zo verder. Gedurende het seizoen wordt zo een hele reeks foto's gemaakt die aan het eind tentoon gesteld worden.",
         "Op deze pagina kun je doorklikken naar de persoonlijke pagina's van een aantal van onze leden."
       ],
-      "links": [
-        {
-          "id": "workshops",
-          "label": "#  Foto's uit workshops"
-        },
-        {
-          "id": "month",
-          "label": "#  Maandfoto's"
-        },
-        {
-          "id": "relay",
-          "label": "#  Estafettefoto's"
-        },
-        {
-          "id": "photomembers",
-          "label": "# Fotopagina's Leden"
-        }
-      ],
+      "links": [],
       "images": []
     },
     "workshops": {
@@ -267,9 +245,9 @@
         "Correspondentie",
         "Secretariaat",
         "p/a M. Mornout",
-        "prof. Jonkerlaan2",
+        "prof. Jonkerlaan 2",
         "8181 GJ Heerde",
-        "Email : [email protected]",
+        "Email : fotoclubdesprengen@gmail.com",
         "STUUR ONS EEN BERICHT",
         "Heeft u een vraag of wilt u ons iets melden? Stuur ons een bericht en we laten zo snel mogelijk iets horen."
       ],
@@ -343,7 +321,7 @@
         "klik op de foto voor groter beeld.",
         "Maandfoto's maart 2023",
         "Thema \"Jong fris groen\"",
-        "Maandfoto's februari2023",
+        "Maandfoto's februari 2023",
         "Thema \"Golven\"",
         "Maandfoto's januari 2023",
         "Thema \"WERK\"",
@@ -538,71 +516,21 @@
     },
     "photomembers": {
       "title": "fotopagina's leden",
-      "blocks": [
-        "FOTOPAGINA'S VAN LEDEN",
-        "Babs Boelens",
-        "Ben van Damme",
-        "Martin Dijkslag",
-        "Dick de Groot",
-        "Herman Hollak Maria Jutten",
-        "Henk Leurink",
-        "Martin Mornout",
-        "Gerda Rorije",
-        "Jannes Rosman Ed Schipper Gerhard Tibben Miranda van Triest"
-      ],
+      "blocks": [],
       "links": [
-        {
-          "id": "sub_11",
-          "label": "Ed Schipper"
-        },
-        {
-          "id": "sub_12",
-          "label": "Babs Boelens"
-        },
-        {
-          "id": "sub_13",
-          "label": "Ben van Damme"
-        },
-        {
-          "id": "sub_14",
-          "label": "Martin Dijkslag"
-        },
-        {
-          "id": "sub_15",
-          "label": "Dick de Groot"
-        },
-        {
-          "id": "sub_16",
-          "label": "Herman Hollak"
-        },
-        {
-          "id": "sub_17",
-          "label": "Maria Jutten"
-        },
-        {
-          "id": "sub_18",
-          "label": "Henk Leurink"
-        },
-        {
-          "id": "sub_19",
-          "label": "Martin Mornout"
-        },
-        {
-          "id": "sub_20",
-          "label": "Gerda Rorije"
-        },
-        {
-          "id": "sub_21",
-          "label": "Jannes Rosman"
-        },
-        {
-          "id": "sub_22",
-          "label": "Gerhard"
-        },
-        {
-          "id": "sub_23",
-          "label": "Miranda van Triest"
-        }
+        { "id": "sub_12", "label": "Babs Boelens" },
+        { "id": "sub_13", "label": "Ben van Damme" },
+        { "id": "sub_14", "label": "Martin Dijkslag" },
+        { "id": "sub_15", "label": "Dick de Groot" },
+        { "id": "sub_16", "label": "Herman Hollak" },
+        { "id": "sub_17", "label": "Maria Jutten" },
+        { "id": "sub_18", "label": "Henk Leurink" },
+        { "id": "sub_19", "label": "Martin Mornout" },
+        { "id": "sub_20", "label": "Gerda Rorije" },
+        { "id": "sub_21", "label": "Jannes Rosman" },
+        { "id": "sub_11", "label": "Ed Schipper" },
+        { "id": "sub_22", "label": "Gerhard Tibben" },
+        { "id": "sub_23", "label": "Miranda van Triest" }
       ],
       "images": []
     },
@@ -614,10 +542,7 @@
         "klik op de foto voor groter beeld"
       ],
       "links": [
-        {
-          "id": "photomembers",
-          "label": "Terug naar de Ledenpagina"
-        }
+        { "id": "photomembers", "label": "Terug naar de Ledenpagina" }
       ],
       "images": [
         "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/sd028704db5322c2c/image/i2d122bdca4fabe75/version/1797584960/image.jpg",
@@ -677,10 +602,7 @@
         "klik op de foto voor groter beeld"
       ],
       "links": [
-        {
-          "id": "photomembers",
-          "label": "Terug naar de Ledenpagina"
-        }
+        { "id": "photomembers", "label": "Terug naar de Ledenpagina" }
       ],
       "images": [
         "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/sd028704db5322c2c/image/i515212b5a49d45db/version/1735906735/image.jpg",
@@ -706,10 +628,7 @@
         "klik op de foto voor groter beeld"
       ],
       "links": [
-        {
-          "id": "photomembers",
-          "label": "Terug naar Ledenpagina"
-        }
+        { "id": "photomembers", "label": "Terug naar Ledenpagina" }
       ],
       "images": [
         "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/sd028704db5322c2c/image/ic7d5cb5c4ca06846/version/1704533117/image.jpg",
@@ -735,10 +654,7 @@
         "klik op de foto voor groter beeld"
       ],
       "links": [
-        {
-          "id": "photomembers",
-          "label": "Terug naar ledenpagina"
-        }
+        { "id": "photomembers", "label": "Terug naar ledenpagina" }
       ],
       "images": [
         "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/sd028704db5322c2c/image/ib0e0864cbc20026e/version/1765908197/image.jpg",
@@ -775,10 +691,7 @@
         "Ik fotografeer met een nikon d7100 meestal in de omgeving van Heerde. Voornamelijk in de natuur en kan daar heerlijk rustig van genieten"
       ],
       "links": [
-        {
-          "id": "photomembers",
-          "label": "Terug naar Ledenpagina"
-        }
+        { "id": "photomembers", "label": "Terug naar Ledenpagina" }
       ],
       "images": [
         "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/sd028704db5322c2c/image/i10ef16bf945edb8d/version/1525768964/image.jpg",
@@ -804,10 +717,7 @@
         "klik op de foto voor groter beeld"
       ],
       "links": [
-        {
-          "id": "photomembers",
-          "label": "Terug naar ledenpagina"
-        }
+        { "id": "photomembers", "label": "Terug naar ledenpagina" }
       ],
       "images": [
         "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/sd028704db5322c2c/image/if09f6b1de94f9526/version/1707468049/image.jpg",
@@ -833,10 +743,7 @@
         "klik op de foto voor groter beeld"
       ],
       "links": [
-        {
-          "id": "photomembers",
-          "label": "Terug naar de ledenpagina"
-        }
+        { "id": "photomembers", "label": "Terug naar de ledenpagina" }
       ],
       "images": [
         "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/sd028704db5322c2c/image/i0e053340e1c485f0/version/1777278255/image.jpg",
@@ -862,10 +769,7 @@
         "klik op de foto voor groter beeld"
       ],
       "links": [
-        {
-          "id": "photomembers",
-          "label": "Terug naar de Ledenpagina"
-        }
+        { "id": "photomembers", "label": "Terug naar de Ledenpagina" }
       ],
       "images": [
         "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/sd028704db5322c2c/image/i1ac93e648eaba709/version/1582817565/image.jpg",
@@ -895,10 +799,7 @@
         "klik op de foto voor groter beeld"
       ],
       "links": [
-        {
-          "id": "photomembers",
-          "label": "Terug naar de Ledenpagina"
-        }
+        { "id": "photomembers", "label": "Terug naar de Ledenpagina" }
       ],
       "images": [
         "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/sd028704db5322c2c/image/i62a054ff0425f74a/version/1705242872/image.jpg",
@@ -923,10 +824,7 @@
         "klik op de foto voor groter beeld"
       ],
       "links": [
-        {
-          "id": "photomembers",
-          "label": "Terug naar ledenpagina"
-        }
+        { "id": "photomembers", "label": "Terug naar ledenpagina" }
       ],
       "images": [
         "https://image.jimcdn.com/app/cms/image/transf/dimension=400x1920:format=jpg:rotate=-90/path/sd028704db5322c2c/image/i4018441e7f3283c7/version/1705573052/image.jpg",
@@ -953,10 +851,7 @@
         "klik op de foto voor groter beeld"
       ],
       "links": [
-        {
-          "id": "photomembers",
-          "label": "Terug naar de Ledenpagina"
-        }
+        { "id": "photomembers", "label": "Terug naar de Ledenpagina" }
       ],
       "images": [
         "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/sd028704db5322c2c/image/iec250d84fc04d49e/version/1704484887/image.jpg",
@@ -986,10 +881,7 @@
         "klik op de foto voor groter beeld"
       ],
       "links": [
-        {
-          "id": "photomembers",
-          "label": "Terug naar Ledenpagina"
-        }
+        { "id": "photomembers", "label": "Terug naar Ledenpagina" }
       ],
       "images": [
         "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/sd028704db5322c2c/image/if7a3879d6fb567c8/version/1599686437/image.jpg",
@@ -1016,10 +908,7 @@
         "klik op de foto voor groter beeld"
       ],
       "links": [
-        {
-          "id": "photomembers",
-          "label": "Terug naar Ledenpagina"
-        }
+        { "id": "photomembers", "label": "Terug naar Ledenpagina" }
       ],
       "images": [
         "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/sd028704db5322c2c/image/ie0f80d14f8ddb32b/version/1704237091/image.jpg",
