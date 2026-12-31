@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.12';
+const APP_VERSION = 'v2.13';
 
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
 const UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwygxRsnKb2V8m6NGVhtmMvxTqtv9fyq2ZiqG3amauzPlWknhVuz_hH13EPYHNKdXSO/exec';
@@ -17,6 +17,8 @@ if (logoImg) {
 }
 
 let cachedRosterEvenings = [];
+let cachedRosterPolls = [];
+let cachedMemberCount = 0;
 let rosterPageOpen = false;
 let portalShellEl = null;
 
@@ -199,7 +201,72 @@ function pickCurrentOrNextEvening(evenings) {
   return chosen ? [chosen] : [];
 }
 
-function renderHostRosterPage(evenings) {
+function renderHostPollsSection(polls, memberCount) {
+  const list = Array.isArray(polls) ? polls.filter(Boolean) : [];
+  if (!list.length) {
+    return `
+      <section class="host-polls-section" aria-label="Actieve polls">
+        <div class="host-polls-head">
+          <h3>📊 Actieve polls</h3>
+          <span class="host-polls-sub">Geen actieve polls ontvangen</span>
+        </div>
+        <p class="text-block" style="margin:0; color:#52687a;">Open eerst het Ledenportaal (of klik op vernieuwen) om actieve polls te laden.</p>
+      </section>
+    `;
+  }
+
+  const cardsHtml = list.map((p) => {
+    const options = Array.isArray(p.options) ? p.options : [];
+    const counts = (p && typeof p.counts === 'object' && p.counts) ? p.counts : {};
+    const totalVotes = Number(p.total_votes || 0);
+    const remainingVotes = memberCount > 0 ? Math.max(0, memberCount - totalVotes) : null;
+    const badgeText = remainingVotes !== null
+      ? `${totalVotes} ${totalVotes === 1 ? 'stem' : 'stemmen'} · ${remainingVotes} open`
+      : `${totalVotes} ${totalVotes === 1 ? 'stem' : 'stemmen'}`;
+
+    const optionsHtml = options.map((opt) => {
+      const count = Number(counts[opt] || 0);
+      const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+      const isSelected = p.my_vote === opt;
+      return `
+        <div class="host-poll-option ${isSelected ? 'selected' : ''}">
+          <div class="host-poll-bar" style="width:${pct}%;"></div>
+          <div class="host-poll-option-row">
+            <span>${isSelected ? '✓ ' : ''}${escapeHtml(opt)}</span>
+            <strong>${count} (${pct}%)</strong>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const metaParts = [];
+    if (p.close_date) metaParts.push(`Sluit: ${escapeHtml(p.close_date)}`);
+    if (p.my_vote) metaParts.push(`Jouw stem: ${escapeHtml(p.my_vote)}`);
+
+    return `
+      <article class="host-poll-card">
+        <div class="host-poll-card-head">
+          <h4>${escapeHtml(p.question || 'Poll')}</h4>
+          <span class="host-poll-badge">${escapeHtml(badgeText)}</span>
+        </div>
+        ${metaParts.length ? `<div class="host-poll-meta">${metaParts.join(' · ')}</div>` : ''}
+        <div class="host-poll-options">${optionsHtml}</div>
+      </article>
+    `;
+  }).join('');
+
+  return `
+    <section class="host-polls-section" aria-label="Actieve polls">
+      <div class="host-polls-head">
+        <h3>📊 Actieve polls</h3>
+        <span class="host-polls-sub">${list.length} ${list.length === 1 ? 'poll' : 'polls'}</span>
+      </div>
+      <div class="host-polls-grid">${cardsHtml}</div>
+    </section>
+  `;
+}
+
+function renderHostRosterPage(evenings, polls = cachedRosterPolls, memberCount = cachedMemberCount) {
   const root = document.getElementById('app-root');
   if (!root) return;
   if (portalShellEl) portalShellEl.style.display = 'none';
@@ -253,6 +320,7 @@ function renderHostRosterPage(evenings) {
         <span class="legend-item open">Grijs = nog niet gestemd</span>
       </div>
       <div class="host-roster-wrap">${cardsHtml}</div>
+      ${renderHostPollsSection(polls, memberCount)}
     </div>
   `;
 
@@ -281,7 +349,7 @@ function syncRosterNavButton(canView) {
         rosterPageOpen = true;
         nav.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        renderHostRosterPage(cachedRosterEvenings);
+        renderHostRosterPage(cachedRosterEvenings, cachedRosterPolls, cachedMemberCount);
         const frame = getPortalIframe();
         if (frame && frame.contentWindow) {
           try { frame.contentWindow.postMessage({ type: 'host-request-roster' }, '*'); } catch (_) {}
@@ -309,9 +377,11 @@ window.addEventListener('message', (event) => {
 
   if (d.type === 'portal-roster-data') {
     cachedRosterEvenings = Array.isArray(d.evenings) ? d.evenings : [];
+    if (Array.isArray(d.polls)) cachedRosterPolls = d.polls;
+    if (typeof d.memberCount === 'number') cachedMemberCount = Number(d.memberCount || 0);
     if (d.openNow || rosterPageOpen) {
       rosterPageOpen = true;
-      renderHostRosterPage(cachedRosterEvenings);
+      renderHostRosterPage(cachedRosterEvenings, cachedRosterPolls, cachedMemberCount);
     }
     return;
   }
@@ -348,6 +418,8 @@ window.addEventListener('message', (event) => {
   if (d.type === 'portal-badge-reset') {
     memberBadgeSynced = false;
     cachedRosterEvenings = [];
+    cachedRosterPolls = [];
+    cachedMemberCount = 0;
     syncRosterNavButton(false);
     portalBadgeCounts.resolvedPolls = 0;
     portalBadgeCounts.resolvedDocs = 0;
@@ -581,9 +653,6 @@ function bindIcsButtons(meetings) {
   });
 }
 
-function extractImgSrc(item) { return !item ? '' : (typeof item === 'string' ? item : (item.src || item.url || item.href || item.image || '')); }
-function extractImgCaption(item, fallback) { return (item && typeof item === 'object') ? (item.caption || item.title || item.alt || item.name || fallback) : fallback; }
-
 function renderEntryContent(entry, key) {
   const rawBlocks = Array.isArray(entry.blocks) ? entry.blocks : [];
   const memberLineRe = /persoonlijke pagina'?s van een aantal van onze leden/i;
@@ -721,6 +790,22 @@ setInterval(refreshHeaderPresence, 60000);
 .roster-member-btn.open { background: #e5e7eb; border-color: #cbd5e1; color: #64748b; opacity: 0.78; }
 .roster-member-status { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.2); flex-shrink: 0; }
 .roster-member-btn.open .roster-member-status { background: rgba(100,116,139,0.16); color: #475569; }
+.host-polls-section { margin-top: 20px; border: 1px solid #d7e3ec; border-radius: 12px; padding: 14px 16px; background: #f8fbfd; }
+.host-polls-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; border-bottom: 1px solid #dce6ee; padding-bottom: 10px; margin-bottom: 12px; }
+.host-polls-head h3 { margin: 0; font-size: 16px; color: #123653; }
+.host-polls-sub { font-size: 12.5px; color: #52687a; font-weight: 600; }
+.host-polls-grid { display: flex; flex-direction: column; gap: 12px; }
+.host-poll-card { background: #fff; border: 1px solid #dce6ee; border-radius: 10px; padding: 12px 14px; }
+.host-poll-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 12px; margin-bottom: 4px; }
+.host-poll-card-head h4 { margin: 0; font-size: 15px; color: #123653; }
+.host-poll-badge { font-size: 12px; font-weight: 700; color: #18577e; background: #e6f1f8; border: 1px solid #c5d8e6; border-radius: 999px; padding: 2px 10px; }
+.host-poll-meta { font-size: 12px; color: #526a7d; margin-bottom: 8px; }
+.host-poll-options { display: flex; flex-direction: column; gap: 6px; }
+.host-poll-option { position: relative; overflow: hidden; border: 1px solid #b8c9d6; border-radius: 8px; padding: 8px 10px; background: #fff; color: #173650; font-size: 13.5px; }
+.host-poll-option.selected { border-color: #18577e; box-shadow: 0 0 0 1px #18577e inset; font-weight: 600; }
+.host-poll-bar { position: absolute; left: 0; top: 0; bottom: 0; background: #dcebf5; z-index: 0; }
+.host-poll-option.selected .host-poll-bar { background: #b8d8ee; }
+.host-poll-option-row { position: relative; z-index: 1; display: flex; justify-content: space-between; gap: 10px; }
 #main-nav .nav-btn[data-page="leden"] { position: relative; display: inline-flex; align-items: center; gap: 6px; }
 #main-nav .nav-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
 .contact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 8px; align-items: stretch; }
