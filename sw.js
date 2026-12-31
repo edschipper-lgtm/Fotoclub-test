@@ -1,32 +1,26 @@
-const CACHE_NAME = 'fotoclub-de-sprengen-v2.6';
-const ASSETS = [
-  './',
-  './index.html',
-  './app.js',
-  './manifest.webmanifest',
-  './logo.jpg',
-  './site-content.json'
-];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => Promise.resolve())
-  );
+const CACHE = 'dronecheck-v1.7';
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll([
+    './',
+    'index.html',
+    'app.js?v=59',
+    'map.js?v=59',
+    'manifest.webmanifest',
+    'assets/drones/mavic4pro.png',
+    'assets/drones/avata360.png',
+    'assets/drones/mini5pro.png',
+    'assets/drones/neo2.png',
+    'assets/drones/neo.png',
+    'assets/logo.png',
+    'assets/app-icon.png'
+  ])));
   self.skipWaiting();
 });
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
-  );
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });
