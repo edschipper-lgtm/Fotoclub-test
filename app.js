@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.6';
+const APP_VERSION = 'v2.7';
 
 // Apps Script Web-app URL voor het ledenportaal (doGet -> Login.html met google.script.run)
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
@@ -949,6 +949,14 @@ function renderLedenPage(root, updatedLabel) {
     </div>
   `;
   document.getElementById('btn-back-home')?.addEventListener('click', () => renderPage(getBackTarget(key)));
+  const frameEl = root.querySelector('.portal-frame');
+  if (frameEl) {
+    frameEl.addEventListener('load', () => {
+      try {
+        frameEl.contentWindow.postMessage({ type: 'host-request-role-sync' }, '*');
+      } catch (_) {}
+    });
+  }
 }
 
 function renderContactPage(root, updatedLabel) {
