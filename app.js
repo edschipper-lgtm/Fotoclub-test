@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.9';
+const APP_VERSION = 'v2.10';
 
 // Apps Script Web-app URL voor het ledenportaal (doGet -> Login.html met google.script.run)
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
@@ -23,6 +23,29 @@ if (logoImg) {
 
 let cachedRosterEvenings = [];
 let rosterPageOpen = false;
+let portalFrameCache = null;
+
+function getOrCreatePortalFrame() {
+  if (portalFrameCache) return portalFrameCache;
+  const wrap = document.createElement('div');
+  wrap.className = 'portal-frame-wrap';
+  wrap.id = 'portal-frame-cache';
+
+  const iframe = document.createElement('iframe');
+  iframe.src = PORTAL_EXEC_URL;
+  iframe.className = 'portal-frame';
+  iframe.title = 'Fotoclub De Sprengen Ledenportaal';
+  iframe.allow = 'fullscreen';
+  iframe.addEventListener('load', () => {
+    try {
+      iframe.contentWindow.postMessage({ type: 'host-request-role-sync' }, '*');
+    } catch (_) {}
+  });
+
+  wrap.appendChild(iframe);
+  portalFrameCache = wrap;
+  return wrap;
+}
 
 function setHeaderPresence(activeCount, totalVisitors) {
   const wrap = document.getElementById('headerPresence');
@@ -145,21 +168,46 @@ function refreshPortalBadge() {
   document.body.appendChild(script);
 }
 
+function getStatusLabel(status) {
+  if (status === 'kom') return 'Aanwezig';
+  if (status === 'niet') return 'Afwezig';
+  return 'Niet gestemd';
+}
+
 function renderHostRosterPage(evenings) {
   const root = document.getElementById('app-root');
   if (!root) return;
   const list = Array.isArray(evenings) ? evenings : [];
+
   const cardsHtml = list.length
     ? list.map((ev) => {
         const members = Array.isArray(ev.members) ? ev.members : [];
-        const chipsHtml = members.map((m) => {
+        const komCount = members.filter((m) => m.status === 'kom').length;
+        const nietCount = members.filter((m) => m.status === 'niet').length;
+        const openCount = members.length - komCount - nietCount;
+
+        const buttonsHtml = members.map((m) => {
           const cls = m.status === 'kom' ? 'kom' : (m.status === 'niet' ? 'niet' : 'open');
-          return `<span class="host-roster-chip ${cls}">${escapeHtml(m.naam || m.user_id || '')}</span>`;
+          const statusText = getStatusLabel(m.status);
+          return `
+            <button type="button" class="roster-member-btn ${cls}" disabled aria-label="${escapeHtml(m.naam || m.user_id || '')} - ${statusText}">
+              <span class="roster-member-name">${escapeHtml(m.naam || m.user_id || '')}</span>
+              <span class="roster-member-status">${statusText}</span>
+            </button>
+          `;
         }).join('');
+
         return `
           <section class="host-roster-evening">
-            <h3>${escapeHtml(`${ev.date_label || ''} · ${ev.title || ''}`)}</h3>
-            <div class="host-roster-grid">${chipsHtml || '<span class="text-block">Geen leden gevonden.</span>'}</div>
+            <div class="host-roster-evening-head">
+              <h3>${escapeHtml(`${ev.date_label || ''} · ${ev.title || ''}`)}</h3>
+              <div class="host-roster-counts">
+                <span class="count-pill kom">${komCount} aanwezig</span>
+                <span class="count-pill niet">${nietCount} afwezig</span>
+                <span class="count-pill open">${openCount} open</span>
+              </div>
+            </div>
+            <div class="roster-members-grid">${buttonsHtml || '<p class="text-block">Geen leden gevonden.</p>'}</div>
           </section>
         `;
       }).join('')
@@ -171,7 +219,11 @@ function renderHostRosterPage(evenings) {
         <h2 style="margin:0;">📋 Aan- en afwezigheidsbord (alle leden)</h2>
         <button type="button" class="btn" id="btn-back-leden">← Terug naar Ledenportaal</button>
       </div>
-      <p class="meta-note" style="margin-top:0;">Groen = aanwezig · Rood = afwezig · Grijs = nog niet ingevuld</p>
+      <div class="host-roster-legend">
+        <span class="legend-item kom">Groen = aanwezig</span>
+        <span class="legend-item niet">Rood = afwezig</span>
+        <span class="legend-item open">Grijs = nog niet gestemd</span>
+      </div>
       <div class="host-roster-wrap">${cardsHtml}</div>
     </div>
   `;
@@ -202,7 +254,7 @@ function syncRosterNavButton(canView) {
         nav.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         renderHostRosterPage(cachedRosterEvenings);
-        const frame = document.querySelector('.portal-frame');
+        const frame = portalFrameCache ? portalFrameCache.querySelector('iframe') : document.querySelector('.portal-frame');
         if (frame && frame.contentWindow) {
           try { frame.contentWindow.postMessage({ type: 'host-request-roster' }, '*'); } catch (_) {}
           try {
@@ -251,6 +303,7 @@ window.addEventListener('message', (event) => {
       nav.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
       ledenBtn.classList.add('active');
     }
+    renderPage('leden');
     return;
   }
 
@@ -987,32 +1040,41 @@ function renderMonthEntryContent(entry) {
 function renderLedenPage(root, updatedLabel) {
   const key = 'leden';
   const needsPortalUrl = !PORTAL_EXEC_URL || PORTAL_EXEC_URL.startsWith('HIER_');
-  const contentHtml = needsPortalUrl
-    ? `<div class="status-box warn">Vul bij <code>PORTAL_EXEC_URL</code> de /exec-URL in.</div>`
-    : `<div class="portal-frame-wrap"><iframe src="${escapeHtml(PORTAL_EXEC_URL)}" class="portal-frame" title="Fotoclub De Sprengen Ledenportaal" allow="fullscreen"></iframe></div>`;
+
+  if (needsPortalUrl) {
+    root.innerHTML = `
+      <div class="card">
+        <div class="page-header">
+          <h2 style="margin:0;">🔒 Ledenportaal</h2>
+          <button type="button" class="btn" id="btn-back-home">← Terug</button>
+        </div>
+        <div class="status-box warn">Vul bij <code>PORTAL_EXEC_URL</code> de /exec-URL in.</div>
+        <p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(getFormattedSyncLabel(updatedLabel))}</p>
+      </div>
+    `;
+    document.getElementById('btn-back-home')?.addEventListener('click', () => renderPage(getBackTarget(key)));
+    return;
+  }
+
+  const frameWrap = getOrCreatePortalFrame();
 
   root.innerHTML = `
     <div class="card">
       <div class="page-header">
         <h2 style="margin:0;">🔒 Ledenportaal</h2>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          ${needsPortalUrl ? '' : `<a href="${escapeHtml(PORTAL_EXEC_URL)}" target="_blank" rel="noopener" class="btn btn-outline">↗ Open in nieuw tabblad</a>`}
+          <a href="${escapeHtml(PORTAL_EXEC_URL)}" target="_blank" rel="noopener" class="btn btn-outline">↗ Open in nieuw tabblad</a>
           <button type="button" class="btn" id="btn-back-home">← Terug</button>
         </div>
       </div>
-      ${contentHtml}
+      <div id="portal-frame-host"></div>
       <p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(getFormattedSyncLabel(updatedLabel))}</p>
     </div>
   `;
+
+  const host = document.getElementById('portal-frame-host');
+  if (host) host.appendChild(frameWrap);
   document.getElementById('btn-back-home')?.addEventListener('click', () => renderPage(getBackTarget(key)));
-  const frameEl = root.querySelector('.portal-frame');
-  if (frameEl) {
-    frameEl.addEventListener('load', () => {
-      try {
-        frameEl.contentWindow.postMessage({ type: 'host-request-role-sync' }, '*');
-      } catch (_) {}
-    });
-  }
 }
 
 function renderContactPage(root, updatedLabel) {
@@ -1157,6 +1219,37 @@ renderPage('home');
 refreshPortalBadge();
 refreshHeaderPresence();
 setInterval(refreshHeaderPresence, 60000);
+
+/* HOST_ROSTER_STYLES */
+(function(){
+  const s = document.createElement('style');
+  s.textContent = `
+.host-roster-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.legend-item { font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid transparent; }
+.legend-item.kom { background: #dcfce7; color: #166534; border-color: #86efac; }
+.legend-item.niet { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+.legend-item.open { background: #e5e7eb; color: #4b5563; border-color: #d1d5db; }
+.host-roster-wrap { display: flex; flex-direction: column; gap: 16px; }
+.host-roster-evening { border: 1px solid #d7e3ec; border-radius: 12px; padding: 14px 16px; background: #f8fbfd; }
+.host-roster-evening-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; border-bottom: 1px solid #dce6ee; padding-bottom: 10px; margin-bottom: 12px; }
+.host-roster-evening-head h3 { margin: 0; font-size: 16px; color: #123653; }
+.host-roster-counts { display: flex; flex-wrap: wrap; gap: 6px; }
+.count-pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+.count-pill.kom { background: #dcfce7; color: #166534; }
+.count-pill.niet { background: #fee2e2; color: #991b1b; }
+.count-pill.open { background: #e5e7eb; color: #4b5563; }
+.roster-members-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 820px) { .roster-members-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .roster-members-grid { grid-template-columns: 1fr; } }
+.roster-member-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 10px; font-weight: 600; font-size: 14px; text-align: left; box-sizing: border-box; cursor: default; border: 1px solid transparent; }
+.roster-member-btn.kom { background: #15803d; border-color: #166534; color: #fff; }
+.roster-member-btn.niet { background: #dc2626; border-color: #991b1b; color: #fff; }
+.roster-member-btn.open { background: #e5e7eb; border-color: #cbd5e1; color: #64748b; opacity: 0.78; }
+.roster-member-status { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.2); flex-shrink: 0; }
+.roster-member-btn.open .roster-member-status { background: rgba(100,116,139,0.16); color: #475569; }
+`;
+  document.head.appendChild(s);
+})();
 
 /* NAV_BADGE_STYLES */
 (function(){
