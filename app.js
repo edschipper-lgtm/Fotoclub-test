@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.13';
+const APP_VERSION = 'v2.14';
 
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
 const UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwygxRsnKb2V8m6NGVhtmMvxTqtv9fyq2ZiqG3amauzPlWknhVuz_hH13EPYHNKdXSO/exec';
@@ -490,6 +490,22 @@ const DEFAULT_MEETINGS = [
   { date: '2027-05-18', type: 'clubavond', title: 'Laatste clubavond', note: 'Presentatie estafettefoto’s en afsluitend een drankje en hapje.', location: 'De Heerd, Griftstraat 8, Heerde' },
 ];
 
+const DEFAULT_MEMBER_PHOTO_PAGES = [
+  'Babs Boelens',
+  'Ben van Damme',
+  'Martin Dijkslag',
+  'Dick de Groot',
+  'Herman Hollak',
+  'Maria Jutten',
+  'Henk Leurink',
+  'Martin Mornout',
+  'Gerda Rorije',
+  'Jannes Rosman',
+  'Ed Schipper',
+  'Gerhard Tibben',
+  'Miranda van Triest',
+];
+
 let siteData = null;
 
 // --- Lightbox ---
@@ -563,6 +579,53 @@ function getPageEntry(pages, key) {
 
 function escapeHtml(str) {
   return String(str).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+}
+
+function isValidHttpUrl(href) {
+  const raw = String(href || '').trim();
+  if (!raw || raw === '#' || raw.toLowerCase() === 'undefined' || raw.toLowerCase() === 'null') return false;
+  try {
+    const parsed = new URL(raw, window.location.origin);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch (_) {
+    return false;
+  }
+}
+
+function renderMemberPhotoGrid(entry) {
+  const rawLinks = entry && Array.isArray(entry.links) ? entry.links : [];
+  const validLinks = rawLinks
+    .map((l) => {
+      if (!l || typeof l !== 'object') return null;
+      const href = String(l.href || l.url || '').trim();
+      const text = String(l.text || l.title || l.name || l.label || '').trim();
+      if (!text || text.toLowerCase() === 'undefined' || !isValidHttpUrl(href)) return null;
+      return { text, href };
+    })
+    .filter(Boolean);
+
+  const items = validLinks.length
+    ? validLinks
+    : DEFAULT_MEMBER_PHOTO_PAGES.map((name) => ({ text: name, href: '' }));
+
+  const cardsHtml = items.map((item) => {
+    if (item.href) {
+      return `
+        <a href="${escapeHtml(item.href)}" target="_blank" rel="noopener" class="member-photo-card">
+          <span>${escapeHtml(item.text)}</span>
+          <span class="member-photo-arrow" aria-hidden="true">→</span>
+        </a>
+      `;
+    }
+    return `
+      <div class="member-photo-card disabled" aria-disabled="true">
+        <span>${escapeHtml(item.text)}</span>
+        <span class="member-photo-arrow" aria-hidden="true">→</span>
+      </div>
+    `;
+  }).join('');
+
+  return `<div class="member-photo-grid">${cardsHtml}</div>`;
 }
 
 function parseProgramMeetings(programEntry) {
@@ -654,6 +717,9 @@ function bindIcsButtons(meetings) {
 }
 
 function renderEntryContent(entry, key) {
+  if (key === 'photomembers') {
+    return renderMemberPhotoGrid(entry);
+  }
   const rawBlocks = Array.isArray(entry.blocks) ? entry.blocks : [];
   const memberLineRe = /persoonlijke pagina'?s van een aantal van onze leden/i;
   const blocks = key === 'fotos' ? rawBlocks.filter((b) => !memberLineRe.test(String(b))) : rawBlocks;
@@ -661,7 +727,14 @@ function renderEntryContent(entry, key) {
   const links = Array.isArray(entry.links) ? entry.links : [];
   const groups = Array.isArray(entry.groups) ? entry.groups : [];
   const blocksHtml = blocks.map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('');
-  const linksHtml = (key === 'fotos' || !links.length) ? '' : `<ul class="link-list">${links.map((l) => `<li><a href="${escapeHtml(l.href || '#')}" target="_blank" rel="noopener">${escapeHtml(l.text || l.href)}</a></li>`).join('')}</ul>`;
+  const validLinks = links.filter((l) => l && isValidHttpUrl(l.href || l.url));
+  const linksHtml = (key === 'fotos' || !validLinks.length)
+    ? ''
+    : `<ul class="link-list">${validLinks.map((l) => {
+        const href = String(l.href || l.url || '').trim();
+        const label = String(l.text || l.title || l.name || href).trim();
+        return `<li><a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(label)}</a></li>`;
+      }).join('')}</ul>`;
   let mediaHtml = '';
   if (groups.length) {
     mediaHtml = groups.map((g) => `<h3 class="group-title">${escapeHtml(g.title || 'Foto’s')}</h3>${(g.blocks || []).map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('')}${(g.images || []).length ? `<div class="img-grid">${g.images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(g.title || key)}" loading="lazy" />`).join('')}</div>` : ''}`).join('');
@@ -767,6 +840,14 @@ setInterval(refreshHeaderPresence, 60000);
 (function(){
   const s = document.createElement('style');
   s.textContent = `
+.member-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+@media (max-width: 820px) { .member-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .member-photo-grid { grid-template-columns: 1fr; } }
+.member-photo-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-radius: 14px; background: #18577e; color: #fff; font-weight: 700; font-size: 16px; text-decoration: none; box-sizing: border-box; transition: background 0.15s ease, transform 0.15s ease; }
+.member-photo-card:hover { background: #12415f; transform: translateY(-1px); }
+.member-photo-card.disabled { opacity: 0.9; cursor: default; }
+.member-photo-card.disabled:hover { background: #18577e; transform: none; }
+.member-photo-arrow { font-size: 18px; line-height: 1; flex-shrink: 0; }
 .host-roster-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .legend-item { font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid transparent; }
 .legend-item.kom { background: #dcfce7; color: #166534; border-color: #86efac; }
