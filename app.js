@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.8';
+const APP_VERSION = 'v2.9';
 
 // Apps Script Web-app URL voor het ledenportaal (doGet -> Login.html met google.script.run)
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
@@ -20,6 +20,9 @@ if (logoImg) {
     if (logoFallback) logoFallback.style.display = 'block';
   });
 }
+
+let cachedRosterEvenings = [];
+let rosterPageOpen = false;
 
 function setHeaderPresence(activeCount, totalVisitors) {
   const wrap = document.getElementById('headerPresence');
@@ -142,6 +145,48 @@ function refreshPortalBadge() {
   document.body.appendChild(script);
 }
 
+function renderHostRosterPage(evenings) {
+  const root = document.getElementById('app-root');
+  if (!root) return;
+  const list = Array.isArray(evenings) ? evenings : [];
+  const cardsHtml = list.length
+    ? list.map((ev) => {
+        const members = Array.isArray(ev.members) ? ev.members : [];
+        const chipsHtml = members.map((m) => {
+          const cls = m.status === 'kom' ? 'kom' : (m.status === 'niet' ? 'niet' : 'open');
+          return `<span class="host-roster-chip ${cls}">${escapeHtml(m.naam || m.user_id || '')}</span>`;
+        }).join('');
+        return `
+          <section class="host-roster-evening">
+            <h3>${escapeHtml(`${ev.date_label || ''} · ${ev.title || ''}`)}</h3>
+            <div class="host-roster-grid">${chipsHtml || '<span class="text-block">Geen leden gevonden.</span>'}</div>
+          </section>
+        `;
+      }).join('')
+    : '<p class="text-block">Nog geen ledenlijst ontvangen. Open eerst het Ledenportaal en klik daarna op Aan- en afwezig.</p>';
+
+  root.innerHTML = `
+    <div class="card">
+      <div class="page-header">
+        <h2 style="margin:0;">📋 Aan- en afwezigheidsbord (alle leden)</h2>
+        <button type="button" class="btn" id="btn-back-leden">← Terug naar Ledenportaal</button>
+      </div>
+      <p class="meta-note" style="margin-top:0;">Groen = aanwezig · Rood = afwezig · Grijs = nog niet ingevuld</p>
+      <div class="host-roster-wrap">${cardsHtml}</div>
+    </div>
+  `;
+
+  document.getElementById('btn-back-leden')?.addEventListener('click', () => {
+    rosterPageOpen = false;
+    const nav = document.getElementById('main-nav');
+    if (nav) {
+      nav.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+      nav.querySelector('.nav-btn[data-page="leden"]')?.classList.add('active');
+    }
+    renderPage('leden');
+  });
+}
+
 function syncRosterNavButton(canView) {
   const nav = document.getElementById('main-nav');
   if (!nav) return;
@@ -153,33 +198,27 @@ function syncRosterNavButton(canView) {
       btn.dataset.page = 'aan-afwezig';
       btn.textContent = '📋 Aan- en afwezig';
       btn.addEventListener('click', () => {
-        const sendOpenToFrame = () => {
-          const frame = document.querySelector('.portal-frame');
-          if (!frame || !frame.contentWindow) return;
-          try { frame.contentWindow.postMessage({ type: 'host-open-roster' }, '*'); } catch (_) {}
+        rosterPageOpen = true;
+        nav.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderHostRosterPage(cachedRosterEvenings);
+        const frame = document.querySelector('.portal-frame');
+        if (frame && frame.contentWindow) {
+          try { frame.contentWindow.postMessage({ type: 'host-request-roster' }, '*'); } catch (_) {}
           try {
             const subFrames = frame.contentWindow.frames;
             for (let i = 0; i < subFrames.length; i++) {
-              subFrames[i].postMessage({ type: 'host-open-roster' }, '*');
+              subFrames[i].postMessage({ type: 'host-request-roster' }, '*');
             }
           } catch (_) {}
-        };
-        const currentFrame = document.querySelector('.portal-frame');
-        if (!currentFrame) {
-          renderPage('leden');
-          setTimeout(sendOpenToFrame, 300);
-        } else {
-          sendOpenToFrame();
-          setTimeout(sendOpenToFrame, 200);
         }
-        nav.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
       });
       const ledenBtn = nav.querySelector('.nav-btn[data-page="leden"]');
       if (ledenBtn && ledenBtn.nextSibling) nav.insertBefore(btn, ledenBtn.nextSibling);
       else nav.appendChild(btn);
     }
   } else if (btn) {
+    rosterPageOpen = false;
     btn.remove();
   }
 }
@@ -188,12 +227,22 @@ window.addEventListener('message', (event) => {
   const d = event && event.data;
   if (!d) return;
 
+  if (d.type === 'portal-roster-data') {
+    cachedRosterEvenings = Array.isArray(d.evenings) ? d.evenings : [];
+    if (d.openNow || rosterPageOpen) {
+      rosterPageOpen = true;
+      renderHostRosterPage(cachedRosterEvenings);
+    }
+    return;
+  }
+
   if (d.type === 'portal-role-sync') {
     syncRosterNavButton(!!d.canViewAttendanceBoard);
     return;
   }
 
   if (d.type === 'portal-roster-closed') {
+    rosterPageOpen = false;
     const nav = document.getElementById('main-nav');
     const rosterBtn = nav && nav.querySelector('.nav-btn[data-page="aan-afwezig"]');
     if (rosterBtn) rosterBtn.classList.remove('active');
@@ -217,6 +266,7 @@ window.addEventListener('message', (event) => {
 
   if (d.type === 'portal-badge-reset') {
     memberBadgeSynced = false;
+    cachedRosterEvenings = [];
     syncRosterNavButton(false);
     portalBadgeCounts.resolvedPolls = 0;
     portalBadgeCounts.resolvedDocs = 0;
@@ -996,6 +1046,7 @@ function getBackTarget(currentKey) {
 }
 
 async function renderPage(key) {
+  rosterPageOpen = false;
   const root = document.getElementById('app-root');
   document.querySelectorAll('#main-nav .nav-btn').forEach((btn) => {
     const isPhotosSub = ['month', 'relay', 'photomembers'].includes(key);
