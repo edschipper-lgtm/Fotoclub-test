@@ -98,13 +98,10 @@
       font-weight: 600;
     }
     .header-presence {
-      display: none;
+      display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-    }
-    .header-presence.open {
-      display: flex;
     }
     .presence-pill {
       display: inline-flex;
@@ -335,7 +332,6 @@
       gap: 8px;
       margin-top: 4px;
     }
-    /* Lightbox pop-up */
     .lightbox-backdrop {
       position: fixed;
       inset: 0;
@@ -387,7 +383,6 @@
       font-weight: 700;
       cursor: pointer;
     }
-    /* Ledenportaal iframe */
     .portal-frame-wrap {
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -454,7 +449,6 @@
     <section id="app-root"></section>
   </main>
 
-  <!-- Lightbox pop-up voor elke foto -->
   <div class="lightbox-backdrop" id="lightbox" role="dialog" aria-modal="true" aria-label="Fotovergroting">
     <div class="lightbox-dialog">
       <img src="" alt="" class="lightbox-img" id="lightbox-img" />
@@ -471,23 +465,21 @@
     window.addEventListener("message", function (event) {
       var data = event && event.data;
       if (!data || typeof data !== "object") return;
-      var wrap = document.getElementById("headerPresence");
       var onlineEl = document.getElementById("headerOnlineCount");
       var visitorsEl = document.getElementById("headerVisitorsCount");
-      if (!wrap || !onlineEl || !visitorsEl) return;
+      if (!onlineEl || !visitorsEl) return;
 
       if (data.type === "portal-presence-sync") {
         onlineEl.textContent = String(Number(data.activeCount || 0));
         visitorsEl.textContent = String(Number(data.totalVisitors || 0));
-        wrap.classList.add("open");
       } else if (data.type === "portal-presence-reset") {
         onlineEl.textContent = "0";
         visitorsEl.textContent = "0";
-        wrap.classList.remove("open");
       }
     });
   </script>
   <script src="app.js"></script>
 </body>
 </html>
+
 
