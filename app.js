@@ -153,18 +153,23 @@ function syncRosterNavButton(canView) {
       btn.dataset.page = 'aan-afwezig';
       btn.textContent = '📋 Aan- en afwezig';
       btn.addEventListener('click', () => {
-        const openRosterInFrame = () => {
+        const sendOpenToFrame = () => {
           const frame = document.querySelector('.portal-frame');
-          if (frame && frame.contentWindow) {
-            frame.contentWindow.postMessage({ type: 'host-open-roster' }, '*');
-          }
+          if (!frame || !frame.contentWindow) return;
+          try { frame.contentWindow.postMessage({ type: 'host-open-roster' }, '*'); } catch (_) {}
+          try {
+            const subFrames = frame.contentWindow.frames;
+            for (let i = 0; i < subFrames.length; i++) {
+              subFrames[i].postMessage({ type: 'host-open-roster' }, '*');
+            }
+          } catch (_) {}
         };
         const currentFrame = document.querySelector('.portal-frame');
         if (!currentFrame) {
           renderPage('leden');
-          setTimeout(openRosterInFrame, 250);
+          setTimeout(sendOpenToFrame, 300);
         } else {
-          openRosterInFrame();
+          sendOpenToFrame();
         }
         nav.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
