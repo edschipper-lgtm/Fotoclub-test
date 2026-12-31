@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.10';
+const APP_VERSION = 'v2.11';
 
 // Apps Script Web-app URL voor het ledenportaal (doGet -> Login.html met google.script.run)
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
@@ -174,10 +174,19 @@ function getStatusLabel(status) {
   return 'Niet gestemd';
 }
 
+function pickCurrentOrNextEvening(evenings) {
+  const list = Array.isArray(evenings) ? evenings.filter(Boolean) : [];
+  if (!list.length) return [];
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const upcoming = list.filter((ev) => !ev.datum || String(ev.datum) >= todayIso);
+  const chosen = (upcoming.length ? upcoming : list)[0];
+  return chosen ? [chosen] : [];
+}
+
 function renderHostRosterPage(evenings) {
   const root = document.getElementById('app-root');
   if (!root) return;
-  const list = Array.isArray(evenings) ? evenings : [];
+  const list = pickCurrentOrNextEvening(evenings);
 
   const cardsHtml = list.length
     ? list.map((ev) => {
@@ -216,7 +225,7 @@ function renderHostRosterPage(evenings) {
   root.innerHTML = `
     <div class="card">
       <div class="page-header">
-        <h2 style="margin:0;">📋 Aan- en afwezigheidsbord (alle leden)</h2>
+        <h2 style="margin:0;">📋 Aan- en afwezigheidsbord (eerstvolgende bijeenkomst)</h2>
         <button type="button" class="btn" id="btn-back-leden">← Terug naar Ledenportaal</button>
       </div>
       <div class="host-roster-legend">
@@ -1368,3 +1377,4 @@ setInterval(refreshHeaderPresence, 60000);
 `;
   document.head.appendChild(s);
 })();
+
