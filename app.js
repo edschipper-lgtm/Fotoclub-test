@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.7';
+const APP_VERSION = 'v2.8';
 
 // Apps Script Web-app URL voor het ledenportaal (doGet -> Login.html met google.script.run)
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
@@ -170,6 +170,7 @@ function syncRosterNavButton(canView) {
           setTimeout(sendOpenToFrame, 300);
         } else {
           sendOpenToFrame();
+          setTimeout(sendOpenToFrame, 200);
         }
         nav.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
