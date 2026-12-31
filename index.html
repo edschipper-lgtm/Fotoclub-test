@@ -470,16 +470,16 @@
       if (!onlineEl || !visitorsEl) return;
 
       if (data.type === "portal-presence-sync") {
-        onlineEl.textContent = String(Number(data.activeCount || 0));
-        visitorsEl.textContent = String(Number(data.totalVisitors || 0));
-      } else if (data.type === "portal-presence-reset") {
-        onlineEl.textContent = "0";
-        visitorsEl.textContent = "0";
+        onlineEl.textContent = String(Math.max(0, Number(data.activeCount || 0)));
+        visitorsEl.textContent = String(Math.max(0, Number(data.totalVisitors || 0)));
+      } else if (data.type === "portal-presence-reset" && typeof window.refreshHeaderPresence === "function") {
+        window.refreshHeaderPresence();
       }
     });
   </script>
   <script src="app.js"></script>
 </body>
 </html>
+
 
 
