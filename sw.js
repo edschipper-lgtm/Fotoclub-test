@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fotoclub-de-sprengen-v2.17';
+const CACHE_NAME = 'fotoclub-de-sprengen-v2.18';
 const ASSETS = [
   './',
   './index.html',
@@ -30,3 +30,4 @@ self.addEventListener('fetch', (event) => {
     fetch(event.request).catch(() => caches.match(event.request))
   );
 });
+
