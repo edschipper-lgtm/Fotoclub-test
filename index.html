@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fotoclub De Sprengen v2.25</title>
+  <title>Fotoclub De Sprengen v2.26</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/jpeg" href="logo.jpg" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="apple-touch-icon" href="logo.jpg" />
-  <meta name="apple-mobile-web-app-title" content="De Sprengen v2.25" />
+  <meta name="apple-mobile-web-app-title" content="De Sprengen v2.26" />
   <meta name="theme-color" content="#145374" />
   <style>
     :root {
@@ -396,6 +396,68 @@
       font-weight: 700;
       cursor: pointer;
     }
+    .iframe-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 20, 28, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      padding: 16px;
+    }
+    .iframe-modal-backdrop.open {
+      display: flex;
+    }
+    .iframe-modal-dialog {
+      width: 100%;
+      max-width: 1120px;
+      height: 88vh;
+      background: var(--surface);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .iframe-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--primary);
+      color: #fff;
+      flex-wrap: wrap;
+    }
+    .iframe-modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .iframe-modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .iframe-modal-close {
+      background: #fff;
+      color: var(--text);
+      border: none;
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .iframe-modal-frame {
+      flex: 1;
+      width: 100%;
+      border: 0;
+      background: #fff;
+    }
     .portal-frame-wrap {
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -435,7 +497,7 @@
       <div class="site-title-row">
         <div class="site-title-group">
           <h1 class="site-title">Fotoclub De Sprengen</h1>
-          <span class="version-badge" id="app-version-badge">v2.25</span>
+          <span class="version-badge" id="app-version-badge">v2.26</span>
         </div>
         <div id="headerPresence" class="header-presence" aria-label="Bezoekersstatistieken">
           <span class="presence-pill"><span class="presence-dot offline" id="headerOnlineDot"></span><span id="headerOnlineLabel">niemand online</span></span>
@@ -461,6 +523,19 @@
   <main class="container">
     <section id="app-root"></section>
   </main>
+
+  <div class="iframe-modal-backdrop" id="member-iframe-modal" role="dialog" aria-modal="true" aria-labelledby="member-iframe-title">
+    <div class="iframe-modal-dialog">
+      <div class="iframe-modal-header">
+        <h3 class="iframe-modal-title" id="member-iframe-title">Fotopagina</h3>
+        <div class="iframe-modal-actions">
+          <a href="#" target="_blank" rel="noopener" class="btn btn-outline" id="member-iframe-external">↗ Nieuw tabblad</a>
+          <button type="button" class="iframe-modal-close" id="member-iframe-close">✕ Sluiten</button>
+        </div>
+      </div>
+      <iframe src="" class="iframe-modal-frame" id="member-iframe-frame" title="Ledenfotopagina" allow="fullscreen"></iframe>
+    </div>
+  </div>
 
   <div class="lightbox-backdrop" id="lightbox" role="dialog" aria-modal="true" aria-label="Fotovergroting">
     <div class="lightbox-dialog">
@@ -488,4 +563,3 @@
   <script src="app.js"></script>
 </body>
 </html>
-
