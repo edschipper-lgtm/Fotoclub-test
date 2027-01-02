@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.23';
+const APP_VERSION = 'v2.24';
 
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
 const UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwygxRsnKb2V8m6NGVhtmMvxTqtv9fyq2ZiqG3amauzPlWknhVuz_hH13EPYHNKdXSO/exec';
@@ -873,7 +873,6 @@ function buildRelaySections(blocks, images) {
     }
   }
 
-  // Zorg dat ELK jaar zonder expliciete serie-regels toch een eigen fotogroep krijgt
   for (const yr of yearSections) {
     if (!yr.series.length) {
       yr.series.push({ label: '', count: 0, images: [] });
@@ -883,7 +882,6 @@ function buildRelaySections(blocks, images) {
   const allSeries = yearSections.flatMap((y) => y.series);
   if (!allSeries.length) return null;
 
-  // Verdeel alle foto's evenredig over alle series/jaren
   const base = Math.floor(allImgs.length / allSeries.length);
   let rem = allImgs.length % allSeries.length;
   let offset = 0;
@@ -921,6 +919,7 @@ function buildRelaySections(blocks, images) {
 }
 
 function buildInterleavedMonthSections(blocks, images, pageKey) {
+  const allImgs = images.map(extractImageSrc).filter(Boolean);
   const sections = [];
   let current = null;
 
@@ -945,44 +944,46 @@ function buildInterleavedMonthSections(blocks, images, pageKey) {
   }
 
   const withHeading = sections.filter((s) => s.heading);
-  if (!withHeading.length || !images.length) {
+  if (!withHeading.length || !allImgs.length) {
     return null;
   }
 
   const n = withHeading.length;
-  const baseCount = Math.floor(images.length / n);
-  let remainder = images.length % n;
+  const baseCount = Math.floor(allImgs.length / n);
+  let remainder = allImgs.length % n;
   let offset = 0;
 
   for (const sec of withHeading) {
     const take = baseCount + (remainder > 0 ? 1 : 0);
     if (remainder > 0) remainder -= 1;
-    sec.images = images.slice(offset, offset + take).map(extractImageSrc).filter(Boolean);
+    sec.images = allImgs.slice(offset, offset + take);
     offset += take;
   }
 
   const orphanNotes = sections.filter((s) => !s.heading).flatMap((s) => s.notes);
   const orphanHtml = orphanNotes.map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('');
 
-  const sectionsHtml = withHeading.map((sec) => {
-    const metaLines = [
-      sec.theme ? `<div class="month-theme">${escapeHtml(sec.theme)}</div>` : '',
-      sec.hint ? `<div class="month-hint">${escapeHtml(sec.hint)}</div>` : '',
-      ...sec.notes.map((note) => `<p class="text-block">${escapeHtml(note)}</p>`),
-    ].filter(Boolean).join('');
+  const sectionsHtml = withHeading
+    .filter((sec) => sec.images.length || sec.theme || sec.notes.length)
+    .map((sec) => {
+      const metaLines = [
+        sec.theme ? `<div class="month-theme">${escapeHtml(sec.theme)}</div>` : '',
+        sec.hint ? `<div class="month-hint">${escapeHtml(sec.hint)}</div>` : '',
+        ...sec.notes.map((note) => `<p class="text-block">${escapeHtml(note)}</p>`),
+      ].filter(Boolean).join('');
 
-    const imgsHtml = sec.images.length
-      ? `<div class="month-mosaic">${sec.images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(sec.heading || pageKey)}" loading="lazy" />`).join('')}</div>`
-      : '';
+      const imgsHtml = sec.images.length
+        ? `<div class="month-mosaic">${sec.images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(sec.heading || pageKey)}" loading="lazy" />`).join('')}</div>`
+        : '';
 
-    return `
-      <section class="month-section">
-        <h3 class="month-heading">${escapeHtml(sec.heading)}</h3>
-        ${metaLines}
-        ${imgsHtml}
-      </section>
-    `;
-  }).join('');
+      return `
+        <section class="month-section">
+          <h3 class="month-heading">${escapeHtml(sec.heading)}</h3>
+          ${metaLines}
+          ${imgsHtml}
+        </section>
+      `;
+    }).join('');
 
   return `${orphanHtml}<div class="month-sections-stack">${sectionsHtml}</div>`;
 }
