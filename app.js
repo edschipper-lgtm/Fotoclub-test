@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.26';
+const APP_VERSION = 'v2.27';
 
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
 const UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwygxRsnKb2V8m6NGVhtmMvxTqtv9fyq2ZiqG3amauzPlWknhVuz_hH13EPYHNKdXSO/exec';
@@ -468,6 +468,8 @@ const PAGE_LABELS = {
   photomembers: '👥 Fotopagina’s van leden',
 };
 
+const MAANDFOTOS_URL = 'https://www.fotoclubdesprengen.nl/foto-s/maandfoto-s/';
+
 const DUTCH_MONTHS = {
   januari: 0, februari: 1, maart: 2, april: 3, mei: 4, juni: 5,
   juli: 6, augustus: 7, september: 8, oktober: 9, november: 10, december: 11,
@@ -533,15 +535,18 @@ function nameToMemberPageUrl(name) {
   return slug ? `${MEMBER_PAGES_BASE_URL}${slug}/` : '';
 }
 
-// --- Iframe Modal voor ledenfotopagina's ---
+// --- Iframe Modal voor ledenfotopagina's en maandfoto's ---
 const iframeModalEl = document.getElementById('member-iframe-modal');
 const iframeModalTitleEl = document.getElementById('member-iframe-title');
 const iframeModalFrameEl = document.getElementById('member-iframe-frame');
 const iframeModalExtEl = document.getElementById('member-iframe-external');
 const iframeModalCloseEl = document.getElementById('member-iframe-close');
 
-function openMemberIframeModal(title, url) {
+let onIframeModalCloseCallback = null;
+
+function openMemberIframeModal(title, url, onClose = null) {
   if (!iframeModalEl || !iframeModalFrameEl || !isValidHttpUrl(url)) return;
+  onIframeModalCloseCallback = typeof onClose === 'function' ? onClose : null;
   if (iframeModalTitleEl) iframeModalTitleEl.textContent = title || 'Fotopagina';
   if (iframeModalExtEl) iframeModalExtEl.href = url;
   iframeModalFrameEl.src = url;
@@ -552,6 +557,9 @@ function closeMemberIframeModal() {
   if (!iframeModalEl) return;
   iframeModalEl.classList.remove('open');
   if (iframeModalFrameEl) iframeModalFrameEl.src = 'about:blank';
+  const cb = onIframeModalCloseCallback;
+  onIframeModalCloseCallback = null;
+  if (cb) cb();
 }
 
 iframeModalCloseEl?.addEventListener('click', closeMemberIframeModal);
@@ -1175,6 +1183,11 @@ async function renderPage(key) {
 
   if (key === 'leden') {
     renderLedenPage(siteData ? siteData.updated : '');
+    return;
+  }
+
+  if (key === 'month') {
+    openMemberIframeModal(PAGE_LABELS.month, MAANDFOTOS_URL, () => renderPage('fotos'));
     return;
   }
 
