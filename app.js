@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.19';
+const APP_VERSION = 'v2.20';
 
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
 const UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwygxRsnKb2V8m6NGVhtmMvxTqtv9fyq2ZiqG3amauzPlWknhVuz_hH13EPYHNKdXSO/exec';
@@ -557,6 +557,90 @@ function bindLightboxToPageImages() {
   });
 }
 
+// --- Justified Mosaic Layout ---
+let mosaicResizeObserver = null;
+
+function layoutSingleMosaic(container) {
+  const imgs = Array.from(container.querySelectorAll('img')).filter(
+    (img) => img.complete && img.naturalWidth > 0 && img.naturalHeight > 0
+  );
+  if (!imgs.length) return;
+
+  const containerWidth = container.clientWidth;
+  if (!containerWidth) return;
+
+  const gap = 4;
+  const isMobile = containerWidth < 560;
+  const targetHeight = isMobile ? 120 : 195;
+  const maxRowHeight = isMobile ? 220 : 300;
+
+  let row = [];
+  let rowAspectSum = 0;
+
+  const flushRow = (isLastRow) => {
+    if (!row.length) return;
+    const totalGap = gap * (row.length - 1);
+    const availableWidth = Math.max(100, containerWidth - totalGap);
+    let rowHeight = availableWidth / rowAspectSum;
+
+    if (isLastRow && rowHeight > targetHeight * 1.15) {
+      rowHeight = targetHeight;
+    } else if (rowHeight > maxRowHeight) {
+      rowHeight = maxRowHeight;
+    }
+
+    row.forEach((item) => {
+      const w = Math.max(40, Math.round(item.aspect * rowHeight));
+      const h = Math.round(rowHeight);
+      item.img.style.width = `${w}px`;
+      item.img.style.height = `${h}px`;
+      item.img.style.flex = '0 0 auto';
+    });
+
+    row = [];
+    rowAspectSum = 0;
+  };
+
+  for (const img of imgs) {
+    const aspect = img.naturalWidth / img.naturalHeight;
+    row.push({ img, aspect });
+    rowAspectSum += aspect;
+
+    const totalGap = gap * (row.length - 1);
+    const projectedWidth = rowAspectSum * targetHeight + totalGap;
+    if (projectedWidth >= containerWidth) {
+      flushRow(false);
+    }
+  }
+
+  flushRow(true);
+}
+
+function layoutAllMosaics() {
+  document.querySelectorAll('#app-root .month-mosaic').forEach(layoutSingleMosaic);
+}
+
+function bindJustifiedMosaics() {
+  layoutAllMosaics();
+
+  const imgs = Array.from(document.querySelectorAll('#app-root .month-mosaic img'));
+  imgs.forEach((img) => {
+    if (!img.complete) {
+      img.addEventListener('load', () => layoutSingleMosaic(img.closest('.month-mosaic')), { once: true });
+    }
+  });
+
+  if (mosaicResizeObserver) {
+    mosaicResizeObserver.disconnect();
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    mosaicResizeObserver = new ResizeObserver(() => {
+      window.requestAnimationFrame(layoutAllMosaics);
+    });
+    document.querySelectorAll('#app-root .month-mosaic').forEach((m) => mosaicResizeObserver.observe(m));
+  }
+}
+
 async function loadSiteContent() {
   if (siteData) return siteData;
   const res = await fetch('site-content.json', { cache: 'no-store' });
@@ -780,8 +864,6 @@ function buildInterleavedMonthSections(blocks, images, pageKey) {
   const orphanNotes = sections.filter((s) => !s.heading).flatMap((s) => s.notes);
   const orphanHtml = orphanNotes.map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('');
 
-  const noteHtml = `<p class="meta-note">Let op: <code>site-content.json</code> bevat voor deze pagina één platte fotolijst zonder per-foto maandkoppeling; de foto’s zijn daarom gelijkmatig verdeeld over de maanden.</p>`;
-
   const sectionsHtml = withHeading.map((sec) => {
     const metaLines = [
       sec.theme ? `<div class="month-theme">${escapeHtml(sec.theme)}</div>` : '',
@@ -802,7 +884,7 @@ function buildInterleavedMonthSections(blocks, images, pageKey) {
     `;
   }).join('');
 
-  return `${noteHtml}${orphanHtml}<div class="month-sections-stack">${sectionsHtml}</div>`;
+  return `${orphanHtml}<div class="month-sections-stack">${sectionsHtml}</div>`;
 }
 
 function renderEntryContent(entry, key) {
@@ -846,7 +928,7 @@ function renderEntryContent(entry, key) {
       blocksHtml = blocks.map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('');
       if (images.length) {
         const flatImgs = images.map(extractImageSrc).filter(Boolean);
-        mediaHtml = `<div class="img-grid">${flatImgs.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(entry.title || key)}" loading="lazy" />`).join('')}</div>`;
+        mediaHtml = `<div class="month-mosaic">${flatImgs.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(entry.title || key)}" loading="lazy" />`).join('')}</div>`;
       }
     }
   } else {
@@ -920,7 +1002,7 @@ async function renderPage(key) {
         <div class="card"><h2 style="margin-top:0;">📅 Eerstkomende 2 bijeenkomsten</h2><div class="upcoming-stack">${upcoming.length ? upcoming.map((m) => renderMeetingCard(m, true)).join('') : '<p class="text-block">Geen komende bijeenkomsten gevonden.</p>'}</div></div>
         <div class="card"><h2 style="margin-top:0;">${PAGE_LABELS.home}</h2>${homeEntry ? renderEntryContent(homeEntry, 'home') : '<p class="text-block">Welkom bij Fotoclub De Sprengen.</p>'}<p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(getFormattedSyncLabel(data.updated))}</p></div>
       `;
-      bindIcsButtons(meetings); bindLightboxToPageImages(); return;
+      bindIcsButtons(meetings); bindLightboxToPageImages(); bindJustifiedMosaics(); return;
     }
 
     if (key === 'jaarprogramma') {
@@ -940,6 +1022,7 @@ async function renderPage(key) {
     document.getElementById('btn-back-home')?.addEventListener('click', () => renderPage(getBackTarget(key)));
     document.querySelectorAll('[data-sub]').forEach((btn) => btn.addEventListener('click', () => renderPage(btn.dataset.sub)));
     bindLightboxToPageImages();
+    bindJustifiedMosaics();
   } catch (err) {
     root.innerHTML = `<div class="card"><h2 style="margin-top:0;">Fout bij laden</h2><p class="text-block">${escapeHtml(err.message)}</p></div>`;
   }
@@ -962,15 +1045,15 @@ setInterval(refreshHeaderPresence, 60000);
 (function(){
   const s = document.createElement('style');
   s.textContent = `
-.month-sections-stack { display: flex; flex-direction: column; gap: 24px; margin-top: 12px; }
-.month-section { border-top: 1px solid #d8e2e9; padding-top: 16px; }
+.month-sections-stack { display: flex; flex-direction: column; gap: 28px; margin-top: 12px; }
+.month-section { border-top: 1.5px solid #94a3b8; padding-top: 18px; }
 .month-section:first-child { border-top: 0; padding-top: 0; }
-.month-heading { margin: 0 0 4px; font-size: 18px; color: #145374; }
-.month-theme { font-size: 15px; font-weight: 600; color: #16242f; margin-bottom: 2px; }
-.month-hint { font-size: 13px; color: #526370; margin-bottom: 10px; }
-.month-mosaic { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
-.month-mosaic img { flex: 1 1 150px; max-width: 100%; height: auto; max-height: 190px; object-fit: contain; border-radius: 4px; background: #f3f6f9; cursor: zoom-in; transition: transform 0.15s ease, box-shadow 0.15s ease; }
-.month-mosaic img:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(16, 36, 47, 0.12); }
+.month-heading { margin: 0 0 2px; font-size: 18px; color: #16242f; font-weight: 700; }
+.month-theme { font-size: 15px; font-weight: 500; color: #16242f; margin-bottom: 2px; }
+.month-hint { font-size: 12.5px; color: #526370; margin-bottom: 10px; }
+.month-mosaic { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-start; width: 100%; }
+.month-mosaic img { display: block; object-fit: cover; border-radius: 0; background: #eef3f7; cursor: zoom-in; transition: opacity 0.15s ease; }
+.month-mosaic img:hover { opacity: 0.92; }
 .member-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
 @media (max-width: 820px) { .member-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .member-photo-grid { grid-template-columns: 1fr; } }
