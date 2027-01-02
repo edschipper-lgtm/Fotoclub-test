@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fotoclub-de-sprengen-v2.24';
+const CACHE_NAME = 'fotoclub-de-sprengen-v2.25';
 const ASSETS = [
   './',
   './index.html',
