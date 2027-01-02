@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.14';
+const APP_VERSION = 'v2.15';
 
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
 const UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwygxRsnKb2V8m6NGVhtmMvxTqtv9fyq2ZiqG3amauzPlWknhVuz_hH13EPYHNKdXSO/exec';
@@ -830,6 +830,12 @@ async function renderPage(key) {
 }
 
 document.querySelectorAll('#main-nav .nav-btn').forEach((btn) => btn.addEventListener('click', () => renderPage(btn.dataset.page)));
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 
 renderPage('home');
 refreshPortalBadge();
