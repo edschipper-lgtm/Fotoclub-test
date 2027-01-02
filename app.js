@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.20';
+const APP_VERSION = 'v2.21';
 
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
 const UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwygxRsnKb2V8m6NGVhtmMvxTqtv9fyq2ZiqG3amauzPlWknhVuz_hH13EPYHNKdXSO/exec';
@@ -550,7 +550,7 @@ document.addEventListener('keydown', (e) => {
 
 function bindLightboxToPageImages() {
   const imgs = Array.from(document.querySelectorAll('#app-root img'));
-  const items = imgs.map((img) => ({ src: img.src, alt: img.alt || '' }));
+  const items = imgs.map((img) => ({ src: img.currentSrc || img.src, alt: img.alt || '' }));
   imgs.forEach((img, idx) => {
     img.style.cursor = 'zoom-in';
     img.addEventListener('click', () => openLightbox(items, idx));
@@ -583,8 +583,14 @@ function layoutSingleMosaic(container) {
     const availableWidth = Math.max(100, containerWidth - totalGap);
     let rowHeight = availableWidth / rowAspectSum;
 
-    if (isLastRow && rowHeight > targetHeight * 1.15) {
-      rowHeight = targetHeight;
+    if (isLastRow) {
+      // Laatste rij netjes op targetHeight houden of licht uitvullen als het bijna vol is
+      const naturalRowWidth = rowAspectSum * targetHeight + totalGap;
+      if (naturalRowWidth >= containerWidth * 0.82) {
+        rowHeight = Math.min(availableWidth / rowAspectSum, maxRowHeight);
+      } else {
+        rowHeight = Math.min(targetHeight, maxRowHeight);
+      }
     } else if (rowHeight > maxRowHeight) {
       rowHeight = maxRowHeight;
     }
@@ -910,16 +916,18 @@ function renderEntryContent(entry, key) {
   let blocksHtml = '';
 
   if (groups.length) {
-    mediaHtml = groups.map((g) => {
+    const groupsHtml = groups.map((g) => {
       const gBlocks = (g.blocks || []).map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('');
       const gImgs = (g.images || []).map(extractImageSrc).filter(Boolean);
       const gImgsHtml = gImgs.length
-        ? `<div class="month-mosaic">${gImgs.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(g.title || key)}" loading="lazy" />`).join('')}</div>`
+        ? `<div class="month-mosaic">${gImgs.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(g.title || g.heading || key)}" loading="lazy" />`).join('')}</div>`
         : '';
       const heading = g.title || g.heading || 'Foto’s';
       const themeHtml = g.theme ? `<div class="month-theme">${escapeHtml(g.theme)}</div>` : '';
-      return `<section class="month-section"><h3 class="month-heading">${escapeHtml(heading)}</h3>${themeHtml}${gBlocks}${gImgsHtml}</section>`;
+      const hintHtml = g.hint ? `<div class="month-hint">${escapeHtml(g.hint)}</div>` : '';
+      return `<section class="month-section"><h3 class="month-heading">${escapeHtml(heading)}</h3>${themeHtml}${hintHtml}${gBlocks}${gImgsHtml}</section>`;
     }).join('');
+    mediaHtml = `<div class="month-sections-stack">${groupsHtml}</div>`;
   } else if (key === 'month') {
     const interleaved = buildInterleavedMonthSections(blocks, images, key);
     if (interleaved) {
@@ -1115,3 +1123,4 @@ setInterval(refreshHeaderPresence, 60000);
 `;
   document.head.appendChild(s);
 })();
+
