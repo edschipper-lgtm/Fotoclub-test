@@ -780,7 +780,7 @@ function buildInterleavedMonthSections(blocks, images, pageKey) {
     ].filter(Boolean).join('');
 
     const imgsHtml = sec.images.length
-      ? `<div class="img-grid">${sec.images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(sec.heading || pageKey)}" loading="lazy" />`).join('')}</div>`
+      ? `<div class="month-mosaic">${sec.images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(sec.heading || pageKey)}" loading="lazy" />`).join('')}</div>`
       : '';
 
     return `
@@ -821,7 +821,7 @@ function renderEntryContent(entry, key) {
     mediaHtml = groups.map((g) => {
       const gBlocks = (g.blocks || []).map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('');
       const gImgs = (g.images || []).length
-        ? `<div class="img-grid">${g.images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(g.title || key)}" loading="lazy" />`).join('')}</div>`
+        ? `<div class="month-mosaic">${g.images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(g.title || key)}" loading="lazy" />`).join('')}</div>`
         : '';
       return `<section class="month-section"><h3 class="month-heading">${escapeHtml(g.title || 'Foto’s')}</h3>${gBlocks}${gImgs}</section>`;
     }).join('');
@@ -947,14 +947,15 @@ setInterval(refreshHeaderPresence, 60000);
 (function(){
   const s = document.createElement('style');
   s.textContent = `
-.month-sections-stack { display: flex; flex-direction: column; gap: 24px; margin-top: 12px; }
-.month-section { border-top: 1px solid #d8e2e9; padding-top: 16px; }
+.month-sections-stack { display: flex; flex-direction: column; gap: 28px; margin-top: 12px; }
+.month-section { border-top: 1px solid #d8e2e9; padding-top: 18px; }
 .month-section:first-child { border-top: 0; padding-top: 0; }
 .month-heading { margin: 0 0 4px; font-size: 18px; color: #145374; }
 .month-theme { font-size: 15px; font-weight: 600; color: #16242f; margin-bottom: 2px; }
-.month-hint { font-size: 13px; color: #526370; margin-bottom: 10px; }
-.month-section .img-grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
-.month-section .img-grid img { height: 125px; }
+.month-hint { font-size: 13px; color: #526370; margin-bottom: 12px; }
+.month-mosaic { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+.month-mosaic img { flex: 1 1 190px; max-width: 100%; height: auto; max-height: 260px; object-fit: contain; border-radius: 4px; background: #f3f6f9; cursor: zoom-in; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.month-mosaic img:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(16, 36, 47, 0.12); }
 .member-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
 @media (max-width: 820px) { .member-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .member-photo-grid { grid-template-columns: 1fr; } }
@@ -1016,4 +1017,3 @@ setInterval(refreshHeaderPresence, 60000);
 `;
   document.head.appendChild(s);
 })();
-
