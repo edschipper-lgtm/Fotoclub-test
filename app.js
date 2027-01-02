@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.16';
+const APP_VERSION = 'v2.17';
 
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
 const UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwygxRsnKb2V8m6NGVhtmMvxTqtv9fyq2ZiqG3amauzPlWknhVuz_hH13EPYHNKdXSO/exec';
@@ -442,36 +442,55 @@ window.addEventListener('message', (event) => {
     return;
   }
 
-  if (d.type !== 'portal-action-done') return;
-  const uniqueKey = `${d.category || ''}:${d.key || ''}`;
-  if (d.key && resolvedBadgeKeys.has(uniqueKey)) return;
-  if (d.key) resolvedBadgeKeys.add(uniqueKey);
+  function renderEntryContent(entry, key) {
+  if (key === 'photomembers') {
+    return renderMemberPhotoGrid(entry);
+  }
+  const rawBlocks = Array.isArray(entry.blocks) ? entry.blocks : [];
+  const memberLineRe = /persoonlijke pagina'?s van een aantal van onze leden/i;
+  const blocks = key === 'fotos' ? rawBlocks.filter((b) => !memberLineRe.test(String(b))) : rawBlocks;
+  const images = Array.isArray(entry.images) ? entry.images : [];
+  const links = Array.isArray(entry.links) ? entry.links : [];
+  const groups = Array.isArray(entry.groups) ? entry.groups : [];
+  const validLinks = links.filter((l) => l && isValidHttpUrl(l.href || l.url));
+  const linksHtml = (key === 'fotos' || !validLinks.length)
+    ? ''
+    : `<ul class="link-list">${validLinks.map((l) => {
+        const href = String(l.href || l.url || '').trim();
+        const label = String(l.text || l.title || l.name || href).trim();
+        return `<li><a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(label)}</a></li>`;
+      }).join('')}</ul>`;
 
-  if (d.category === 'poll') portalBadgeCounts.resolvedPolls += 1;
-  if (d.category === 'doc') portalBadgeCounts.resolvedDocs += 1;
-  if (d.category === 'attendance') portalBadgeCounts.resolvedAttendance += 1;
-  renderLedenNavBadge();
-});
+  let mediaHtml = '';
+  let blocksHtml = '';
 
-const PAGE_LABELS = {
-  home: '🏠 Home',
-  nieuws: '📰 Nieuws',
-  activiteiten: '📅 Activiteiten',
-  jaarprogramma: '🗓 Jaarprogramma',
-  fotos: '📷 Foto’s',
-  workshopfoto: '🎓 Workshops',
-  expo: '🖼 EXPO',
-  contact: '✉ Contact',
-  leden: '🔒 Leden',
-  month: '📷 Maandfoto’s',
-  relay: '🔁 Estafettefoto’s',
-  photomembers: '👥 Fotopagina’s van leden',
-};
+  if (groups.length) {
+    mediaHtml = groups.map((g) => {
+      const gBlocks = (g.blocks || []).map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('');
+      const gImgs = (g.images || []).length
+        ? `<div class="img-grid month-img-grid">${g.images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(g.title || key)}" loading="lazy" />`).join('')}</div>`
+        : '';
+      return `<section class="month-section"><h3 class="month-heading">${escapeHtml(g.title || 'Foto’s')}</h3>${gBlocks}${gImgs}</section>`;
+    }).join('');
+  } else if (key === 'month' && typeof buildInterleavedMonthSections === 'function') {
+    const interleaved = buildInterleavedMonthSections(blocks, images, key);
+    if (interleaved) {
+      mediaHtml = interleaved;
+    } else {
+      blocksHtml = blocks.map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('');
+      if (images.length) {
+        mediaHtml = `<div class="img-grid">${images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(entry.title || key)}" loading="lazy" />`).join('')}</div>`;
+      }
+    }
+  } else {
+    blocksHtml = blocks.map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('');
+    if (images.length) {
+      mediaHtml = `<div class="img-grid">${images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(entry.title || key)}" loading="lazy" />`).join('')}</div>`;
+    }
+  }
 
-const DUTCH_MONTHS = {
-  januari: 0, februari: 1, maart: 2, april: 3, mei: 4, juni: 5,
-  juli: 6, augustus: 7, september: 8, oktober: 9, november: 10, december: 11,
-};
+  return `${linksHtml}${blocksHtml}${mediaHtml || (!blocksHtml ? '<p class="text-block">Geen inhoud beschikbaar.</p>' : '')}`;
+}
 
 const DEFAULT_MEETINGS = [
   { date: '2026-09-15', type: 'clubavond', title: 'Clubavond', note: 'Afspraken vorige clubavond, lopende zaken, maandfoto’s bespreken.', location: 'De Heerd, Griftstraat 8, Heerde' },
