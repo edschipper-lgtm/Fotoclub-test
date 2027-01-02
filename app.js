@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.24';
+const APP_VERSION = 'v2.25';
 
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
 const UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwygxRsnKb2V8m6NGVhtmMvxTqtv9fyq2ZiqG3amauzPlWknhVuz_hH13EPYHNKdXSO/exec';
@@ -490,21 +490,48 @@ const DEFAULT_MEETINGS = [
   { date: '2027-05-18', type: 'clubavond', title: 'Laatste clubavond', note: 'Presentatie estafettefoto’s en afsluitend een drankje en hapje.', location: 'De Heerd, Griftstraat 8, Heerde' },
 ];
 
+const MEMBER_PAGES_BASE_URL = 'https://www.fotoclubdesprengen.nl/foto-s/fotopagina-s-leden/';
+
 const DEFAULT_MEMBER_PHOTO_PAGES = [
+  'Heidi Beukers',
   'Babs Boelens',
+  'Eljada Bos',
+  'Jan Bout',
+  'Jetty Bouwma',
   'Ben van Damme',
   'Martin Dijkslag',
+  'Sikko Dubbelboer',
   'Dick de Groot',
-  'Herman Hollak',
+  'Denise van der Haar',
+  'Minne van der Heide',
+  'Wim Holtrop',
   'Maria Jutten',
+  'Petra Kock',
+  'Marco Kroeze',
   'Henk Leurink',
+  'Jan van Marle',
+  'Saskia van der Meer',
   'Martin Mornout',
+  'Karin van Putten',
   'Gerda Rorije',
   'Jannes Rosman',
   'Ed Schipper',
+  'Mieke van der Schoot',
   'Gerhard Tibben',
   'Miranda van Triest',
+  'Testpagina',
 ];
+
+function nameToMemberPageUrl(name) {
+  const slug = String(name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug ? `${MEMBER_PAGES_BASE_URL}${slug}/` : '';
+}
 
 let siteData = null;
 
@@ -693,12 +720,24 @@ function renderMemberPhotoGrid(entry) {
     })
     .filter(Boolean);
 
-  const items = validLinks.length
-    ? validLinks
-    : DEFAULT_MEMBER_PHOTO_PAGES.map((name) => ({ text: name, href: '' }));
+  const items = DEFAULT_MEMBER_PHOTO_PAGES.map((name) => {
+    const key = name.toLowerCase().replace(/\s+/g, ' ').trim();
+    const matched = validLinks.find((l) => l.text.toLowerCase().replace(/\s+/g, ' ').trim() === key);
+    return {
+      text: name,
+      href: matched ? matched.href : nameToMemberPageUrl(name),
+    };
+  });
 
-  const cardsHtml = items.map((item) => {
-    if (item.href) {
+  const extraLinks = validLinks.filter((l) => {
+    const k = l.text.toLowerCase().replace(/\s+/g, ' ').trim();
+    return !DEFAULT_MEMBER_PHOTO_PAGES.some((name) => name.toLowerCase().replace(/\s+/g, ' ').trim() === k);
+  });
+
+  const allItems = [...items, ...extraLinks];
+
+  const cardsHtml = allItems.map((item) => {
+    if (item.href && isValidHttpUrl(item.href)) {
       return `
         <a href="${escapeHtml(item.href)}" target="_blank" rel="noopener" class="member-photo-card">
           <span>${escapeHtml(item.text)}</span>
