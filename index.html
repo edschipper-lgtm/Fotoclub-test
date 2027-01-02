@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fotoclub De Sprengen v2.20</title>
+  <title>Fotoclub De Sprengen v2.21</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/jpeg" href="logo.jpg" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="apple-touch-icon" href="logo.jpg" />
-  <meta name="apple-mobile-web-app-title" content="De Sprengen v2.20" />
+  <meta name="apple-mobile-web-app-title" content="De Sprengen v2.21" />
   <meta name="theme-color" content="#145374" />
   <style>
     :root {
@@ -134,10 +134,20 @@
     .nav-bar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 10px 24px;
+      padding: 10px 16px;
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
+    }
+    @media (max-width: 640px) {
+      .site-header { padding: 12px 14px; }
+      .nav-bar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+      }
+      .nav-btn { flex-shrink: 0; white-space: nowrap; }
     }
     .nav-btn {
       border: 1px solid var(--border);
@@ -425,7 +435,7 @@
       <div class="site-title-row">
         <div class="site-title-group">
           <h1 class="site-title">Fotoclub De Sprengen</h1>
-          <span class="version-badge" id="app-version-badge">v2.20</span>
+          <span class="version-badge" id="app-version-badge">v2.21</span>
         </div>
         <div id="headerPresence" class="header-presence" aria-label="Bezoekersstatistieken">
           <span class="presence-pill"><span class="presence-dot offline" id="headerOnlineDot"></span><span id="headerOnlineLabel">niemand online</span></span>
@@ -478,3 +488,4 @@
   <script src="app.js"></script>
 </body>
 </html>
+
