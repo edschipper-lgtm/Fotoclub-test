@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.15';
+const APP_VERSION = 'v2.16';
 
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
 const UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwygxRsnKb2V8m6NGVhtmMvxTqtv9fyq2ZiqG3amauzPlWknhVuz_hH13EPYHNKdXSO/exec';
@@ -716,6 +716,86 @@ function bindIcsButtons(meetings) {
   });
 }
 
+function isMonthHeadingLine(line) {
+  return /^maandfoto(?:'s|s)?\s+(januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december)\s+20\d{2}/i.test(line.trim());
+}
+
+function isThemeLine(line) {
+  return /^thema\s*[:"]/i.test(line.trim());
+}
+
+function isTapHintLine(line) {
+  return /(klik|tik)\s+(op\s+)?de\s+foto\s+voor\s+(een\s+)?groter\s+beeld/i.test(line.trim());
+}
+
+function buildInterleavedMonthSections(blocks, images, pageKey) {
+  const sections = [];
+  let current = null;
+
+  for (const raw of blocks) {
+    const line = String(raw || '').trim();
+    if (!line) continue;
+
+    if (isMonthHeadingLine(line)) {
+      current = { heading: line, theme: '', hint: '', notes: [], images: [] };
+      sections.push(current);
+      continue;
+    }
+
+    if (!current) {
+      current = { heading: '', theme: '', hint: '', notes: [], images: [] };
+      sections.push(current);
+    }
+
+    if (isThemeLine(line) && !current.theme) current.theme = line;
+    else if (isTapHintLine(line) && !current.hint) current.hint = line;
+    else current.notes.push(line);
+  }
+
+  const withHeading = sections.filter((s) => s.heading);
+  if (!withHeading.length || !images.length) {
+    return null;
+  }
+
+  // Verdeel de platte fotolijst gelijkmatig over de maandsecties (minimaal 1 foto per maand, rest vooraan bij recente maanden)
+  const n = withHeading.length;
+  const baseCount = Math.floor(images.length / n);
+  let remainder = images.length % n;
+  let offset = 0;
+
+  for (const sec of withHeading) {
+    const take = baseCount + (remainder > 0 ? 1 : 0);
+    if (remainder > 0) remainder -= 1;
+    sec.images = images.slice(offset, offset + take);
+    offset += take;
+  }
+
+  const orphanNotes = sections.filter((s) => !s.heading).flatMap((s) => s.notes);
+  const orphanHtml = orphanNotes.map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('');
+
+  const sectionsHtml = withHeading.map((sec) => {
+    const metaLines = [
+      sec.theme ? `<div class="month-theme">${escapeHtml(sec.theme)}</div>` : '',
+      sec.hint ? `<div class="month-hint">${escapeHtml(sec.hint)}</div>` : '',
+      ...sec.notes.map((note) => `<p class="text-block">${escapeHtml(note)}</p>`),
+    ].filter(Boolean).join('');
+
+    const imgsHtml = sec.images.length
+      ? `<div class="img-grid">${sec.images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(sec.heading || pageKey)}" loading="lazy" />`).join('')}</div>`
+      : '';
+
+    return `
+      <section class="month-section">
+        <h3 class="month-heading">${escapeHtml(sec.heading)}</h3>
+        ${metaLines}
+        ${imgsHtml}
+      </section>
+    `;
+  }).join('');
+
+  return `${orphanHtml}<div class="month-sections-stack">${sectionsHtml}</div>`;
+}
+
 function renderEntryContent(entry, key) {
   if (key === 'photomembers') {
     return renderMemberPhotoGrid(entry);
@@ -726,7 +806,6 @@ function renderEntryContent(entry, key) {
   const images = Array.isArray(entry.images) ? entry.images : [];
   const links = Array.isArray(entry.links) ? entry.links : [];
   const groups = Array.isArray(entry.groups) ? entry.groups : [];
-  const blocksHtml = blocks.map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('');
   const validLinks = links.filter((l) => l && isValidHttpUrl(l.href || l.url));
   const linksHtml = (key === 'fotos' || !validLinks.length)
     ? ''
@@ -735,13 +814,36 @@ function renderEntryContent(entry, key) {
         const label = String(l.text || l.title || l.name || href).trim();
         return `<li><a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(label)}</a></li>`;
       }).join('')}</ul>`;
+
   let mediaHtml = '';
+  let blocksHtml = '';
+
   if (groups.length) {
-    mediaHtml = groups.map((g) => `<h3 class="group-title">${escapeHtml(g.title || 'Foto’s')}</h3>${(g.blocks || []).map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('')}${(g.images || []).length ? `<div class="img-grid">${g.images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(g.title || key)}" loading="lazy" />`).join('')}</div>` : ''}`).join('');
-  } else if (images.length) {
-    mediaHtml = `<div class="img-grid">${images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(entry.title || key)}" loading="lazy" />`).join('')}</div>`;
+    mediaHtml = groups.map((g) => {
+      const gBlocks = (g.blocks || []).map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('');
+      const gImgs = (g.images || []).length
+        ? `<div class="img-grid">${g.images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(g.title || key)}" loading="lazy" />`).join('')}</div>`
+        : '';
+      return `<section class="month-section"><h3 class="month-heading">${escapeHtml(g.title || 'Foto’s')}</h3>${gBlocks}${gImgs}</section>`;
+    }).join('');
+  } else if (key === 'month') {
+    const interleaved = buildInterleavedMonthSections(blocks, images, key);
+    if (interleaved) {
+      mediaHtml = interleaved;
+    } else {
+      blocksHtml = blocks.map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('');
+      if (images.length) {
+        mediaHtml = `<div class="img-grid">${images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(entry.title || key)}" loading="lazy" />`).join('')}</div>`;
+      }
+    }
+  } else {
+    blocksHtml = blocks.map((b) => `<p class="text-block">${escapeHtml(b)}</p>`).join('');
+    if (images.length) {
+      mediaHtml = `<div class="img-grid">${images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(entry.title || key)}" loading="lazy" />`).join('')}</div>`;
+    }
   }
-  return `${blocksHtml}${linksHtml}${mediaHtml || (!blocksHtml ? '<p class="text-block">Geen inhoud beschikbaar.</p>' : '')}`;
+
+  return `${linksHtml}${blocksHtml}${mediaHtml || (!blocksHtml ? '<p class="text-block">Geen inhoud beschikbaar.</p>' : '')}`;
 }
 
 function renderLedenPage(updatedLabel) {
@@ -846,6 +948,12 @@ setInterval(refreshHeaderPresence, 60000);
 (function(){
   const s = document.createElement('style');
   s.textContent = `
+.month-sections-stack { display: flex; flex-direction: column; gap: 24px; margin-top: 12px; }
+.month-section { border-top: 1px solid #d8e2e9; padding-top: 16px; }
+.month-section:first-child { border-top: 0; padding-top: 0; }
+.month-heading { margin: 0 0 4px; font-size: 18px; color: #145374; }
+.month-theme { font-size: 15px; font-weight: 600; color: #16242f; margin-bottom: 2px; }
+.month-hint { font-size: 13px; color: #526370; margin-bottom: 10px; }
 .member-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
 @media (max-width: 820px) { .member-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .member-photo-grid { grid-template-columns: 1fr; } }
@@ -907,3 +1015,4 @@ setInterval(refreshHeaderPresence, 60000);
 `;
   document.head.appendChild(s);
 })();
+
