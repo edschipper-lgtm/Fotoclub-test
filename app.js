@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.25';
+const APP_VERSION = 'v2.26';
 
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
 const UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwygxRsnKb2V8m6NGVhtmMvxTqtv9fyq2ZiqG3amauzPlWknhVuz_hH13EPYHNKdXSO/exec';
@@ -533,6 +533,37 @@ function nameToMemberPageUrl(name) {
   return slug ? `${MEMBER_PAGES_BASE_URL}${slug}/` : '';
 }
 
+// --- Iframe Modal voor ledenfotopagina's ---
+const iframeModalEl = document.getElementById('member-iframe-modal');
+const iframeModalTitleEl = document.getElementById('member-iframe-title');
+const iframeModalFrameEl = document.getElementById('member-iframe-frame');
+const iframeModalExtEl = document.getElementById('member-iframe-external');
+const iframeModalCloseEl = document.getElementById('member-iframe-close');
+
+function openMemberIframeModal(title, url) {
+  if (!iframeModalEl || !iframeModalFrameEl || !isValidHttpUrl(url)) return;
+  if (iframeModalTitleEl) iframeModalTitleEl.textContent = title || 'Fotopagina';
+  if (iframeModalExtEl) iframeModalExtEl.href = url;
+  iframeModalFrameEl.src = url;
+  iframeModalEl.classList.add('open');
+}
+
+function closeMemberIframeModal() {
+  if (!iframeModalEl) return;
+  iframeModalEl.classList.remove('open');
+  if (iframeModalFrameEl) iframeModalFrameEl.src = 'about:blank';
+}
+
+iframeModalCloseEl?.addEventListener('click', closeMemberIframeModal);
+iframeModalEl?.addEventListener('click', (e) => {
+  if (e.target === iframeModalEl) closeMemberIframeModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && iframeModalEl?.classList.contains('open')) {
+    closeMemberIframeModal();
+  }
+});
+
 let siteData = null;
 
 // --- Lightbox ---
@@ -739,10 +770,10 @@ function renderMemberPhotoGrid(entry) {
   const cardsHtml = allItems.map((item) => {
     if (item.href && isValidHttpUrl(item.href)) {
       return `
-        <a href="${escapeHtml(item.href)}" target="_blank" rel="noopener" class="member-photo-card">
+        <button type="button" class="member-photo-card" data-member-url="${escapeHtml(item.href)}" data-member-name="${escapeHtml(item.text)}">
           <span>${escapeHtml(item.text)}</span>
           <span class="member-photo-arrow" aria-hidden="true">→</span>
-        </a>
+        </button>
       `;
     }
     return `
@@ -754,6 +785,16 @@ function renderMemberPhotoGrid(entry) {
   }).join('');
 
   return `<div class="member-photo-grid">${cardsHtml}</div>`;
+}
+
+function bindMemberPhotoCards() {
+  document.querySelectorAll('#app-root .member-photo-card[data-member-url]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const url = btn.getAttribute('data-member-url') || '';
+      const name = btn.getAttribute('data-member-name') || 'Fotopagina';
+      openMemberIframeModal(name, url);
+    });
+  });
 }
 
 function parseProgramMeetings(programEntry) {
@@ -1175,6 +1216,7 @@ async function renderPage(key) {
     root.innerHTML = `<div class="card"><div class="page-header"><h2 style="margin:0;">${PAGE_LABELS[key] || escapeHtml((entry && entry.title) || key)}</h2><button type="button" class="btn" id="btn-back-home">← Terug</button></div>${subNavHtml}${entry ? renderEntryContent(entry, key) : '<p class="text-block">Geen inhoud gevonden.</p>'}<p class="meta-note">Versie ${APP_VERSION} · Laatste sync: ${escapeHtml(getFormattedSyncLabel(data.updated))}</p></div>`;
     document.getElementById('btn-back-home')?.addEventListener('click', () => renderPage(getBackTarget(key)));
     document.querySelectorAll('[data-sub]').forEach((btn) => btn.addEventListener('click', () => renderPage(btn.dataset.sub)));
+    bindMemberPhotoCards();
     bindLightboxToPageImages();
     bindJustifiedMosaics();
   } catch (err) {
@@ -1223,7 +1265,7 @@ setInterval(refreshHeaderPresence, 60000);
 .member-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
 @media (max-width: 820px) { .member-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .member-photo-grid { grid-template-columns: 1fr; } }
-.member-photo-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-radius: 14px; background: #18577e; color: #fff; font-weight: 700; font-size: 16px; text-decoration: none; box-sizing: border-box; transition: background 0.15s ease, transform 0.15s ease; }
+.member-photo-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; border: 0; padding: 16px 20px; border-radius: 14px; background: #18577e; color: #fff; font-weight: 700; font-size: 16px; text-decoration: none; text-align: left; cursor: pointer; box-sizing: border-box; transition: background 0.15s ease, transform 0.15s ease; }
 .member-photo-card:hover { background: #12415f; transform: translateY(-1px); }
 .member-photo-card.disabled { opacity: 0.9; cursor: default; }
 .member-photo-card.disabled:hover { background: #18577e; transform: none; }
