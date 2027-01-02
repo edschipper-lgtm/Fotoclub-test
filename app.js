@@ -1,4 +1,4 @@
-const APP_VERSION = 'v2.22';
+const APP_VERSION = 'v2.23';
 
 const PORTAL_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxW2TQ_RJUn7h739IQ8Ms64iR20tB5i8FNawD3d4Qyy5yBExP4gk5oq-1t_jm9_RKnX/exec';
 const UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwygxRsnKb2V8m6NGVhtmMvxTqtv9fyq2ZiqG3amauzPlWknhVuz_hH13EPYHNKdXSO/exec';
@@ -840,7 +840,7 @@ function buildRelaySections(blocks, images) {
   const yearSections = [];
   let currentYear = null;
   let currentSeries = null;
-  let introLines = [];
+  const introLines = [];
 
   for (const raw of blocks) {
     const line = String(raw || '').trim();
@@ -873,39 +873,33 @@ function buildRelaySections(blocks, images) {
     }
   }
 
+  // Zorg dat ELK jaar zonder expliciete serie-regels toch een eigen fotogroep krijgt
+  for (const yr of yearSections) {
+    if (!yr.series.length) {
+      yr.series.push({ label: '', count: 0, images: [] });
+    }
+  }
+
   const allSeries = yearSections.flatMap((y) => y.series);
   if (!allSeries.length) return null;
 
-  // Verdeel foto's over de series: eerst evenredig of op basis van eventuele aantallen in site-content.json
-  const explicitCounts = allSeries.map((s) => Number(s.count || 0));
-  const hasExplicit = explicitCounts.some((c) => c > 0);
+  // Verdeel alle foto's evenredig over alle series/jaren
+  const base = Math.floor(allImgs.length / allSeries.length);
+  let rem = allImgs.length % allSeries.length;
   let offset = 0;
 
-  if (hasExplicit) {
-    allSeries.forEach((s, idx) => {
-      const take = explicitCounts[idx] || 0;
-      s.images = allImgs.slice(offset, offset + take);
-      offset += take;
-    });
-    if (offset < allImgs.length) {
-      allSeries[allSeries.length - 1].images.push(...allImgs.slice(offset));
-    }
-  } else {
-    const base = Math.floor(allImgs.length / allSeries.length);
-    let rem = allImgs.length % allSeries.length;
-    allSeries.forEach((s) => {
-      const take = base + (rem > 0 ? 1 : 0);
-      if (rem > 0) rem -= 1;
-      s.images = allImgs.slice(offset, offset + take);
-      offset += take;
-    });
+  for (const s of allSeries) {
+    const take = base + (rem > 0 ? 1 : 0);
+    if (rem > 0) rem -= 1;
+    s.images = allImgs.slice(offset, offset + take);
+    offset += take;
   }
 
   const introHtml = introLines.map((l) => `<p class="text-block">${escapeHtml(l)}</p>`).join('');
   const yearsHtml = yearSections.map((yr) => {
     const seriesHtml = yr.series.map((ser) => {
       const imgsHtml = ser.images.length
-        ? `<div class="relay-grid">${ser.images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(`${yr.year} ${ser.label}`)}" loading="lazy" />`).join('')}</div>`
+        ? `<div class="relay-grid">${ser.images.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(`${yr.year} ${ser.label}`.trim())}" loading="lazy" />`).join('')}</div>`
         : '';
       return `
         <div class="relay-series-block">
@@ -1247,3 +1241,4 @@ setInterval(refreshHeaderPresence, 60000);
 `;
   document.head.appendChild(s);
 })();
+
